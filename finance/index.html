@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登入 - 金融知識題庫</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; background-color: #f5f5f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .login-card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); width: 100%; max-width: 350px; }
+        h2 { text-align: center; color: #333; margin-bottom: 30px; }
+        .input-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #555; }
+        input[type="text"] { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
+        .checkbox-group { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #666; margin-bottom: 25px; }
+        button { width: 100%; background-color: #007bff; color: white; border: none; padding: 14px; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: 600; }
+        button:hover { background-color: #0056b3; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h2>系統登入</h2>
+        <div class="input-group">
+            <label for="keyInput">解密金鑰 (Key):</label>
+            <input type="text" id="keyInput" placeholder="請輸入金鑰">
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="rememberMe">
+            <label for="rememberMe">記住密碼</label>
+        </div>
+        <button onclick="handleLogin()">進入題庫</button>
+    </div>
+
+    <script>
+        // 初始化：檢查 localStorage 是否有記住的密鑰
+        window.onload = () => {
+            const savedKey = localStorage.getItem('quiz_saved_key');
+            if (savedKey) {
+                document.getElementById('keyInput').value = savedKey;
+                document.getElementById('rememberMe').checked = true;
+            }
+        };
+
+        function handleLogin() {
+            const key = document.getElementById('keyInput').value;
+            const remember = document.getElementById('rememberMe').checked;
+            if (!key) return alert("請輸入金鑰");
+
+            if (remember) localStorage.setItem('quiz_saved_key', key);
+            else localStorage.removeItem('quiz_saved_key');
+
+            sessionStorage.setItem('active_quiz_key', key);
+            window.location.href = 'main.html';
+        }
+    </script>
+</body>
+</html>

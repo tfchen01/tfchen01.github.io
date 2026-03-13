@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AES 解密測試工具</title>
+    <!-- 1. 先引入 CryptoJS 核心庫 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <!-- 2. 再引入您的 main.js (確保 decrypt 函數可讀取到 CryptoJS) -->
+    <script src="main.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 20px; background-color: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h2 { color: #333; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .input-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #555; }
+        input[type="text"], select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
+        button { background-color: #007bff; color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; transition: background 0.2s; }
+        button:hover { background-color: #0056b3; }
+        .quiz-container { margin-top: 30px; padding: 20px; border: 1px solid #eee; border-radius: 8px; display: none; }
+        .question { font-size: 18px; font-weight: bold; margin-bottom: 20px; color: #2c3e50; }
+        .options-grid { display: grid; gap: 10px; }
+        .option-btn { text-align: left; background: #fff; color: #333; border: 1px solid #ddd; padding: 15px; font-size: 16px; width: 100%; }
+        .option-btn:hover { background: #f8f9fa; border-color: #007bff; }
+        .result-msg { margin-top: 20px; padding: 15px; border-radius: 6px; font-weight: bold; font-size: 18px; }
+        .correct { color: #28a745; }
+        .wrong { color: #dc3545; }
+        .nav-controls { margin-top: 30px; text-align: right; }
+        .next-btn { background-color: #6c757d; font-size: 16px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>金融知識題庫測試</h2>
+        
+        <div class="input-group">
+            <label for="bankSelect">選擇銀行：</label>
+            <select id="bankSelect"></select>
+        </div>
+
+        <div class="input-group">
+            <button onclick="startQuiz()">開始載入題庫</button>
+            <button onclick="location.href='index.html'" style="background-color: #6c757d; margin-left: 10px;">更換金鑰 / 登出</button>
+        </div>
+
+        <div id="quiz-area" class="quiz-container">
+            <div id="question-text" class="question"></div>
+            <div id="options-container" class="options-grid"></div>
+            <div id="result" class="result-msg"></div>
+            
+            <div class="nav-controls">
+                <button class="next-btn" onclick="showNextQuestion()">下一題 ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 頁面載入時檢查金鑰，若無則跳轉至登入頁
+        if (!sessionStorage.getItem('active_quiz_key')) {
+            window.location.href = 'index.html';
+        }
+
+        // 初始化下拉選單
+        const select = document.getElementById('bankSelect');
+        Object.keys(BANK_OPTIONS).forEach(bank => {
+            const opt = document.createElement('option');
+            opt.value = bank;
+            opt.textContent = bank;
+            select.appendChild(opt);
+        });
+
+        async function startQuiz() {
+            // 從 sessionStorage 獲取登入頁面存入的金鑰
+            const key = sessionStorage.getItem('active_quiz_key');
+            if (!key) {
+                alert("未偵測到金鑰，請重新登入。");
+                window.location.href = 'index.html';
+                return;
+            }
+            const bank = document.getElementById('bankSelect').value;
+            const filename = BANK_OPTIONS[bank];
+
+            try {
+                currentQuestions = await decryptJSONFile(key, filename);
+                showNextQuestion();
+            } catch (e) {
+                alert("載入失敗 (金鑰可能錯誤): " + e.message);
+                window.location.href = 'index.html';
+            }
+        }
+    </script>
+</body>
+</html>
