@@ -2,13 +2,17 @@
 // <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
 
 const BANK_OPTIONS = {
-    "第一銀行": "第一銀行_enc.json",
-    "台灣中小企銀": "台灣中小企銀_enc.json"
+    "第一銀行": ["第一銀行113年第二次新進人員甄試試題(113.11.10考試).json", "第一銀行113年新進人員甄選試題(113.4.20考試).json", "112年第一銀行(112年11月04日考試).json", "112年第一銀行(112年05月21日考試).json", "111年第一銀行(二招)(111年11月05日考試).json", "111第一銀行(111年3月27日考試).json", "110第一銀行(110年9月5日考試).json", "第一銀行109年新進人員甄選試題.json", "108年一銀(二招).json", "108年一銀(一招)(此考題較偏,其餘正常).json", "107一銀(二招).json", "107一銀(一招).json", "(一銀106未考洗錢防制法).json", ],
+    "台灣中小企銀": ["台灣中小企銀113年第二次新進人員甄試試題(113.11.9考試).json", "台企銀113年新進人員甄選試題(113.4.21考試).json", "台灣企銀113年新進人員甄選試題(113.4.21考試).json", "112年台灣中小企銀(112年09月24日考試).json", "112年台灣企銀(112年03月11日考試).json", ],
+    "彰化銀行": ["彰化銀行113年新進人員甄選試題(113.5.11考試).json", "112年彰化銀行(112年04月19日考試).json", "111彰化銀行(111年4月16日考試).json", "108年彰銀(二招).json", "108年彰銀(一招).json", "107彰銀.json", "106彰化銀行.json", ],
+    "合作金庫": ["106合作金庫(第二次)試題(合庫107年起筆試未考洗錢防制法).json", ],
+    "高雄銀行": ["106高雄銀行.json", ],
 };
 
 // 全域狀態
 let currentQuestions = [];
-let currentQuizIndex = -1;
+let questionHistory = [];
+let historyPointer = -1;
 let currentCorrectOriginalIndex = -1;
 
 /**
@@ -54,25 +58,125 @@ async function decryptJSONFile(key, filename) {
 }
 
 /**
+ * 根據選取的銀行名稱載入所有相關題目。
+ * 會自動在檔名前加上 "enc_" 前綴，並記錄檔案與項目的索引供編號使用。
+ */
+async function loadBankQuestions(bankName, key) {
+    currentQuestions = [];
+    questionHistory = [];
+    historyPointer = -1;
+    const fileList = BANK_OPTIONS[bankName];
+    if (!fileList) throw new Error("找不到該銀行的題庫配置");
+
+    let lastError = null;
+    for (let i = 0; i < fileList.length; i++) {
+        const originalName = fileList[i];
+        const filename = originalName.startsWith("enc_") ? originalName : "enc_" + originalName;
+
+        try {
+            const data = await decryptJSONFile(key, filename);
+            // data 格式：[[題目, 選項, 答案索引], ...]
+            data.forEach((item, j) => {
+                currentQuestions.push([
+                    item[0], // 題目
+                    item[1], // 選項
+                    item[2], // 答案索引
+                    i + 1,   // 檔案索引 (1 起算)
+                    j + 1    // 項目索引 (1 起算)
+                ]);
+            });
+        } catch (error) {
+            console.error(`無法載入或解密檔案 ${filename}:`, error);
+            lastError = error;
+        }
+    }
+
+    if (currentQuestions.length === 0 && lastError) {
+        throw lastError;
+    }
+
+    showNextQuestion();
+}
+
+/**
+ * 計算特定銀行的總題數（僅讀取不載入測驗）
+ */
+async function getBankTotalCount(bankName, key) {
+    const fileList = BANK_OPTIONS[bankName];
+    if (!fileList) return 0;
+
+    let total = 0;
+    for (const originalName of fileList) {
+        const filename = originalName.startsWith("enc_") ? originalName : "enc_" + originalName;
+        try {
+            const data = await decryptJSONFile(key, filename);
+            if (Array.isArray(data)) {
+                total += data.length;
+            }
+        } catch (error) {
+            console.error(`計算 ${filename} 題數失敗:`, error);
+            // 如果解密失敗，向上拋出錯誤以利介面顯示「金鑰錯誤」
+            throw error;
+        }
+    }
+    return total;
+}
+
+/**
  * 隨機抽取題目並顯示
  */
 function showNextQuestion() {
     if (currentQuestions.length === 0) return;
 
+    // 如果指標不在最後一個，表示正在查看歷史，點擊下一題應往後移一位
+    if (historyPointer < questionHistory.length - 1) {
+        historyPointer++;
+    } else {
+        // 否則，隨機抽一個新題目並加入歷史紀錄
+        const randomIndex = Math.floor(Math.random() * currentQuestions.length);
+        questionHistory.push(randomIndex);
+        historyPointer++;
+    }
+    renderQuestion(questionHistory[historyPointer]);
+}
+
+/**
+ * 回到上次作答的題目
+ */
+function showPreviousQuestion() {
+    if (historyPointer > 0) {
+        historyPointer--;
+        renderQuestion(questionHistory[historyPointer]);
+    }
+}
+
+/**
+ * 渲染題目內容
+ */
+function renderQuestion(qIndex) {
     const quizArea = document.getElementById('quiz-area');
     const resultArea = document.getElementById('result');
     quizArea.style.display = 'block';
     resultArea.innerHTML = '';
 
-    // 隨機選題
-    const randomIndex = Math.floor(Math.random() * currentQuestions.length);
-    const questionData = currentQuestions[randomIndex];
-    
+    // 根據是否有上一題切換按鈕顏色
+    const prevBtn = document.getElementById('prev-btn');
+    if (historyPointer > 0) {
+        prevBtn.style.backgroundColor = '#007bff'; // 藍色
+    } else {
+        prevBtn.style.backgroundColor = '#6c757d'; // 灰色
+    }
+
+    const questionData = currentQuestions[qIndex];
     const questionText = questionData[0];
     const options = questionData[1];
     currentCorrectOriginalIndex = questionData[2];
 
-    document.getElementById('question-text').textContent = `${randomIndex + 1}. ${questionText}`;
+    const fileIdx = questionData[3];
+    const itemIdx = questionData[4];
+    const formattedId = `${String(fileIdx).padStart(3, '0')}.${String(itemIdx).padStart(3, '0')}`;
+    
+    document.getElementById('question-text').textContent = `${formattedId} ${questionText}`;
 
     // 準備選項 (保留原始索引以供核對)
     let shuffledOptions = options.map((text, index) => ({ text, originalIndex: index }));

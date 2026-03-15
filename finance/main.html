@@ -26,7 +26,7 @@
         .correct { color: #28a745; }
         .wrong { color: #dc3545; }
         .nav-controls { margin-top: 30px; text-align: right; }
-        .next-btn { background-color: #6c757d; font-size: 16px; }
+        .next-btn { background-color: #007bff; font-size: 16px; }
     </style>
 </head>
 <body>
@@ -49,6 +49,7 @@
             <div id="result" class="result-msg"></div>
             
             <div class="nav-controls">
+                <button id="prev-btn" class="next-btn" onclick="showPreviousQuestion()" style="float: left;">⬅ 上一題</button>
                 <button class="next-btn" onclick="showNextQuestion()">下一題 ➔</button>
             </div>
         </div>
@@ -60,14 +61,32 @@
             window.location.href = 'index.html';
         }
 
-        // 初始化下拉選單
-        const select = document.getElementById('bankSelect');
-        Object.keys(BANK_OPTIONS).forEach(bank => {
-            const opt = document.createElement('option');
-            opt.value = bank;
-            opt.textContent = bank;
-            select.appendChild(opt);
-        });
+        // 初始化下拉選單並預先載入題數
+        async function initBankSelect() {
+            const key = sessionStorage.getItem('active_quiz_key');
+            const select = document.getElementById('bankSelect');
+            
+            // 1. 先產生基本選項（顯示讀取中）
+            for (const bank of Object.keys(BANK_OPTIONS)) {
+                const opt = document.createElement('option');
+                opt.value = bank;
+                opt.textContent = `${bank} (讀取題數中...)`;
+                select.appendChild(opt);
+            }
+
+            // 2. 並行計算各銀行的總題數
+            for (let i = 0; i < select.options.length; i++) {
+                const opt = select.options[i];
+                try {
+                    const count = await getBankTotalCount(opt.value, key);
+                    opt.textContent = `${opt.value} (${count})`;
+                } catch (e) {
+                    opt.textContent = `${opt.value} (金鑰錯誤)`;
+                }
+            }
+        }
+
+        initBankSelect();
 
         async function startQuiz() {
             // 從 sessionStorage 獲取登入頁面存入的金鑰
@@ -77,14 +96,17 @@
                 window.location.href = 'index.html';
                 return;
             }
-            const bank = document.getElementById('bankSelect').value;
-            const filename = BANK_OPTIONS[bank];
+            const bankSelect = document.getElementById('bankSelect');
+            const bank = bankSelect.value;
 
             try {
-                currentQuestions = await decryptJSONFile(key, filename);
-                showNextQuestion();
+                await loadBankQuestions(bank, key);
+                const selectedOption = bankSelect.options[bankSelect.selectedIndex];
+                // 取得原始銀行名稱 (去除可能已存在的括號內容)
+                const originalBankName = selectedOption.value;
+                selectedOption.textContent = `${originalBankName} (${currentQuestions.length})`;
             } catch (e) {
-                alert("載入失敗 (金鑰可能錯誤): " + e.message);
+                alert("載入題庫失敗，請檢查金鑰是否正確");
                 window.location.href = 'index.html';
             }
         }
