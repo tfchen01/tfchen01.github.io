@@ -27,6 +27,14 @@
         .wrong { color: #dc3545; }
         .nav-controls { margin-top: 30px; text-align: right; }
         .next-btn { background-color: #007bff; font-size: 16px; }
+
+        /* 手機版優化：減少邊距以增加文字顯示空間 */
+        @media (max-width: 600px) {
+            body { padding: 8px; }
+            .container { padding: 15px; }
+            .quiz-container { padding: 10px; }
+            .option-btn { padding: 12px; }
+        }
     </style>
 </head>
 <body>
