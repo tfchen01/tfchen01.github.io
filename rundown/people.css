@@ -1,0 +1,47 @@
+/* 佈局容器 */
+#main_area {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+/* 列表區域 */
+#list_section { display: flex; flex-direction: column; flex: 1.5;}
+#list_container { height: calc(100vh - var(--nav-height)); overflow-y: auto; background: #fff; border-radius: 12px; padding: 15px; border: 1px solid #ddd; margin-bottom: 20px; box-sizing: border-box; }
+.gender_group { margin-bottom: 20px; border-radius: 8px; padding: 10px; }
+.gender_title { font-size: 1.2em; font-weight: bold; margin-bottom: 10px; border-bottom: 2px solid rgba(0,0,0,0.1); }
+.group_乾 { background-color: #e3f2fd; border: 1px solid #bbdefb; } 
+.group_坤 { background-color: #fce4ec; border: 1px solid #f8bbd0; } 
+.sub_group { margin-left: 5px; margin-bottom: 10px; min-height: 20px; }
+.sub_group_title { font-weight: bold; color: #555; margin-bottom: 5px; }
+
+/* 人員條目 */
+.person_item { display: flex; align-items: center; padding: 8px 12px; margin-bottom: 5px; background: rgba(255,255,255,0.8); border: 1px solid rgba(0,0,0,0.05); border-radius: 6px; cursor: pointer; }
+.person_item.dragging { opacity: 0.4; background: #fff; }
+.person_item.selected { border: 2px solid #1a73e8; background: #fff; box-shadow: 0 0 10px rgba(26,115,232,0.1); }
+.person_content { flex-grow: 1; display: flex; flex-direction: column; }
+.person_main { font-size: 1em; }
+.person_note { font-size: 0.85em; color: #666; margin-top: 2px; min-height: 1.2em; white-space: pre-wrap; }
+.drag_handle { cursor: grab; margin-right: 10px; color: #aaa; user-select: none; }
+
+/* 表單編輯器 */
+#editor_section { display: flex; flex-direction: column; flex: 1; min-width: 450px;}
+#editor_container { height: calc(100vh - var(--nav-height)); overflow-y: auto; background: #fff; padding: 10px 15px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 2px solid transparent; box-sizing: border-box;}
+#editor_container.edit_mode { border-color: #1a73e8; }
+.form_row { display: flex; flex-direction: row; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
+.form_row label + label { margin-left: 15px; }
+.form_group { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.form_group:has(textarea) { flex: 1 0 100px; margin-bottom: 15px; }
+input, select, textarea { padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; font-weight: normal; }
+.action_buttons { display: flex; gap: 10px; margin-top: 20px; }
+.btn_main { font-size: 1em; padding: 12px; border: none; border-radius: 6px; color: white; font-weight: bold; cursor: pointer; flex: 3; }
+.btn_delete { background-color: #d93025; flex: 1; display: none; }
+.btn_add { background-color: #27ab4c; flex: 1; }
+.btn_add_absence { padding: 6px 12px; border-radius: 4px; border: none; cursor: pointer; font-weight: bold; background-color: #27ab4c; color: white; }
+.btn_delete_absence {  background: none; border: none; color: #d93025; cursor: pointer; font-size: 1.2em; }
+.btn_edit { background-color: #1a73e8; }
+.absence_entry { display: flex; gap: 5px; margin-top: 5px; align-items: center; padding: 5px; border-radius: 4px; }
+#name select { display: flex; flex: 1; min-width: 150px; box-sizing: border-box;}
+textarea { min-width: 100%; box-sizing: border-box;}

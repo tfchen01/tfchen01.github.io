@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工作安排</title>
+    <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="job.css">
+</head>
+
+<body onclick="resetJobEditor()">
+    <script src="navbar.js"></script> <!-- inject the navbar -->
+    
+    <main>
+    <div id="main_area" style="width: 100%; display: flex; flex-direction: column; gap: 10px;">
+        <div id="gantt-chart-view"></div>
+
+        <div id="job-editor-view" class="job-editor" onclick="event.stopPropagation()">
+            <div class="editor-left">
+                <h2 style="margin-top:0; margin-bottom:0;">工作項目</h2>
+                <div class="form-group"><label>工作名稱</label><input type="text" id="new_job_name" value=""></div>
+                <div style="display: flex; gap: 15px;">
+                    <div class="form-group" style="flex: 1;">
+                        <label>開始時間</label>
+                        <div style="display: flex; gap: 5px; align-items: center;">
+                            <select id="new_job_start_day" style="width: 100px;">
+                                <option value="1">第一天</option>
+                                <option value="2">第二天</option>
+                            </select>
+                            <input type="number" id="new_job_start_hour" value="8" min="0" max="24" style="width: 60px;"> 時
+                            <input type="number" id="new_job_start_minute" value="0" min="0" max="60" step="5" style="width: 60px;"> 分
+                        </div>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>結束時間</label>
+                        <div style="display: flex; gap: 5px; align-items: center;">
+                            <select id="new_job_end_day" style="width: 100px;">
+                                <option value="1">第一天</option>
+                                <option value="2">第二天</option>
+                            </select>
+                            <input type="number" id="new_job_end_hour" value="10" min="0" max="24" style="width: 60px;"> 時
+                            <input type="number" id="new_job_end_minute" value="0" min="0" max="60" step="5" style="width: 60px;"> 分
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 60px; align-items: flex-start;">
+                    <div class="form-group" style="flex: 0 0 auto;">
+                        <label>選擇顏色</label>
+                        <div id="job_color_picker" class="color-picker-container" style="margin-top: 5px; margin-bottom: 0;"></div>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>備註</label>
+                        <input type="text" id="job_common_note" class="input-note" style="width: 100%;">
+                    </div>
+                </div>
+            </div>
+            <div class="editor-right">
+                <div class="right-header">
+                    <h2 style="margin-top:0; margin-bottom:0;">人員名單</h2>
+                    <button class="btn-action" style="background-color: #F48A80; color: white; margin-left: 20px; margin-right: auto;" onclick="showBusyStats()">忙碌度統計</button>
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <input type="checkbox" id="apply_to_idle_checkbox">
+                        <label for="apply_to_idle_checkbox" style="white-space: nowrap;">套用到空閒人員</label>
+                    </div>
+                </div>
+                <div id="person_rows_container" style="max-height: 200px; overflow-y: auto;"></div>
+                <button class="btn-action btn-add-person" onclick="addPersonRow()">+ 新增人員</button>
+                <button class="btn-action btn-add-all-mobile" onclick="addAllMobile()">++ 添加全體機動組</button>
+                <button class="btn-action btn-add-teamrelated" onclick="addTeamRelated()">++ 添加各隊機動組</button>
+            </div>
+            <div class="editor-bottom">
+                <button class="btn-action btn-delete-job" id="delete_job_button" style="display: none;">刪除工作</button>
+                <button class="btn-action btn-confirm" id="confirm_job_button">確認新增</button>
+            </div>
+        </div>   
+    </div>
+    </main>
+
+    <template id="gantt-bar-template">
+        <div class="bar-title" style="font-weight:bold; font-size:1.1em; margin-bottom:2px;"></div>
+        <div class="bar-note" style="opacity:0.9; font-size:0.9em;"></div>
+    </template>
+
+    <template id="person-row-template">
+        <div class="person-row">
+            <select class="input-name" style="flex-grow: 1;"></select>
+            <input type="text" class="input-note" style="width: 120px; margin-left: 5px;">
+            <button class="btn-icon delete-row" onclick="this.parentElement.remove()">✕</button>
+        </div>
+    </template>
+
+    <template id="zoom-controls-template">
+        <div class="controls">
+            <button class="btn-display-switch"        onclick="event.stopPropagation(); changeDisplayMode()">重疊 / 並排</button>
+
+            <div class="zoom-controls">
+                <button class="btn-zoom btn-zoom-out" onclick="event.stopPropagation(); changeZoom(-40)">－</button>
+                <button class="btn-zoom btn-zoom-in"  onclick="event.stopPropagation(); changeZoom(+40)">＋</button>
+            </div>
+        </div>
+    </template>
+
+    <template id="person-label-template">
+        <div style="position: relative; width: 3em; left: -10px;">
+            <div class="person-name" style="width: 3em; text-align: justify; text-align-last: justify;"></div>
+            <div class="person-team" style="position: absolute; left: 100%; top: 50%; transform: translateY(-50%); white-space: nowrap; margin-left: 5px;"></div>
+        </div>
+    </template>
+
+    <!-- 忙碌度統計彈窗 -->
+    <div id="busy-stats-modal" class="modal-overlay" onclick="closeBusyStats()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div>
+                    <h3 style="margin:0;">人員忙碌度統計</h3>
+                    <p style="font-size: 0.85em; color: #666; margin: 4px 0 0 0;">計算基準：第一天 07:00 - 第二天 18:00 (共 35 小時)</p>
+                </div>
+                <button class="close-modal" onclick="closeBusyStats()">✕</button>
+            </div>
+            <div id="busy-stats-list" class="modal-body"></div>
+        </div>
+    </div>
+
+    <script src="job.js">   </script>
+</body>
+</html>

@@ -1,0 +1,798 @@
+const startHour = 6.5;
+const endHour = 24 + 18.5;
+
+const availableColors = ['#ff1500', '#ff7300', '#1cc88a', '#36b9cc', '#4e73df',  '#6f42c1']; // 定義可選顏色陣列
+const REGULAR_JOB_OPACITY = 0.7; // 一般工作的透明度
+const IDLE_JOB_OPACITY = 0.35;    // 空閒人員工作的透明度
+let selectedJobColor = availableColors[2]; // 當前選中的工作顏色，預設為第3個
+
+let allJobs = [];
+let allEvents = [];
+let sortedPeople = [];
+let editingJobId = null;
+let hourWidth = 160; // 設定每小時寬度
+let displayMode = 'default'; // 'default' 或 'parallel'
+
+
+
+
+class Job {
+    constructor(name, start, end, color, isIdleJob, personnel = [], note = '', id = null) {
+        this.id = id || 'job_' + Date.now() + Math.random(); // 工作的唯一識別符
+        this.name = name;
+        this.start = start;
+        this.end = end;
+        this.color = color;
+        this.isIdleJob = isIdleJob;
+        this.personnel = personnel; // 只有當 isIdleJob 為 false 時，此列表才會有實際人員資料 {id, note}
+        this.note = note;
+    }
+
+    toPlainObject() {
+        return {
+            id: this.id,
+            name: this.name,
+            start: this.start,
+            end: this.end,
+            color: this.color,
+            isIdleJob: this.isIdleJob,
+            personnel: this.personnel,
+            note: this.note
+        };
+    }
+
+    static fromPlainObject(obj) {
+        // 相容性處理：如果讀取到舊的 personnelIds (字串陣列)，轉換為新的 personnel 物件陣列
+        let personnel = obj.personnel || [];
+        if (!personnel.length && obj.personnelIds && Array.isArray(obj.personnelIds)) {
+            personnel = obj.personnelIds.map(pid => ({ id: pid, note: '' }));
+        }
+
+        return new Job(
+            obj.name,
+            obj.start,
+            obj.end,
+            obj.color,
+            obj.isIdleJob,
+            personnel,
+            obj.note || '',
+            obj.id
+        );
+    }
+}
+
+function saveAllData() {
+    const plainJobs = allJobs.map(j => j.toPlainObject());
+    localStorage.setItem('jobs_data', JSON.stringify(plainJobs));
+}
+
+function loadAllData() {
+    // Load People
+    const peopleRaw = localStorage.getItem('people_data');
+    sortedPeople = [];
+    if (peopleRaw) {
+        const people = JSON.parse(peopleRaw);
+        const valid_gender = ["乾", "坤"];
+        const valid_group = ["幹部", "組員", "機動"];
+        
+        valid_gender.forEach(gender => {
+            valid_group.forEach(group => {
+                const groupPeople = people.filter(p => p.gender_ === gender && p.group_ === group)
+                                          .sort((a, b) => a.order - b.order);
+                sortedPeople.push(...groupPeople);
+            });
+        });
+    }
+
+    // Load Jobs
+    const jobsRaw = localStorage.getItem('jobs_data');
+    if (jobsRaw) {
+        allJobs = JSON.parse(jobsRaw).map(j => Job.fromPlainObject(j));
+    } else {
+        allJobs = [];
+    }
+
+    // Load Events
+    const eventsRaw = localStorage.getItem('events_data');
+    if (eventsRaw) {
+        allEvents = JSON.parse(eventsRaw);
+    } else {
+        allEvents = [];
+    }
+}
+
+function isOverlapping(interval1, interval2) {
+    return interval1[0] < interval2[1] && interval1[1] > interval2[0];
+}
+
+function subtractInterval(segment, occupied) {
+    const [s1, e1] = segment;
+    const [s2, e2] = occupied;
+    const result = [];
+
+    const intersectionStart = Math.max(s1, s2);
+    const intersectionEnd = Math.min(e1, e2);
+
+    if (intersectionStart >= intersectionEnd) { // No overlap or just touching
+        return [segment];
+    }
+    if (s1 < intersectionStart) result.push([s1, intersectionStart]);
+    if (e1 > intersectionEnd) result.push([intersectionEnd, e1]);
+    return result;
+}
+
+function checkOverlaps(jobData, excludeJobId = null) {
+    if (jobData.isIdleJob) return [];
+
+    const overlappingPeopleNames = [];
+    const newInterval = [jobData.start, jobData.end];
+
+    jobData.personnel.forEach(pInfo => {
+        const personId = String(pInfo.id);
+        const person = sortedPeople.find(p => String(p.id) === personId);
+        const personName = person ? person.name_ : "未知人員";
+
+        const hasOverlap = allJobs.some(existingJob => {
+            if (excludeJobId && existingJob.id === excludeJobId) return false; // 排除掉正在編輯的這項工作本身
+            if (existingJob.isIdleJob) return false; // 空閒人員工作不計入衝突檢查
+
+            const isAssigned = existingJob.personnel.some(pe => String(pe.id) === personId);
+            if (isAssigned) {
+                return isOverlapping(newInterval, [existingJob.start, existingJob.end]);
+            }
+            return false;
+        });
+
+        if (hasOverlap) {
+            overlappingPeopleNames.push(personName);
+        }
+    });
+
+    return overlappingPeopleNames;
+}
+
+function togglePersonnelInputs(disable) {
+    const personRowsContainer = document.getElementById('person_rows_container');
+    const selects = personRowsContainer.querySelectorAll('.input-name');
+    const notes = personRowsContainer.querySelectorAll('.input-note');
+    const deleteButtons = personRowsContainer.querySelectorAll('.delete-row');
+    const addPersonBtn = document.querySelector('.btn-add-person');
+    const addAllMobileBtn = document.querySelector('.btn-add-all-mobile');
+    const addTeamRelatedBtn = document.querySelector('.btn-add-teamrelated');
+
+    selects.forEach(s => { s.disabled = disable; s.style.backgroundColor = disable ? '#e9ecef' : ''; s.style.cursor = disable ? 'not-allowed' : 'pointer'; });
+    notes.forEach(n => { n.disabled = disable; n.style.backgroundColor = disable ? '#e9ecef' : ''; n.style.cursor = disable ? 'not-allowed' : 'text'; });
+    deleteButtons.forEach(btn => { btn.disabled = disable; btn.style.opacity = disable ? '0.6' : '1'; btn.style.cursor = disable ? 'not-allowed' : 'pointer'; });
+    if (addPersonBtn) { addPersonBtn.disabled = disable; addPersonBtn.style.opacity = disable ? '0.6' : '1'; addPersonBtn.style.cursor = disable ? 'not-allowed' : 'pointer'; }
+    if (addAllMobileBtn) { addAllMobileBtn.disabled = disable; addAllMobileBtn.style.opacity = disable ? '0.6' : '1'; addAllMobileBtn.style.cursor = disable ? 'not-allowed' : 'pointer'; }
+    if (addTeamRelatedBtn) { addTeamRelatedBtn.disabled = disable; addTeamRelatedBtn.style.opacity = disable ? '0.6' : '1'; addTeamRelatedBtn.style.cursor = disable ? 'not-allowed' : 'pointer'; }
+}
+
+function renderGanttChart() {
+    loadAllData();
+    resetJobEditor();
+    renderChartContent();
+}
+
+window.addPersonRow = function(selectedId = '', note = '') {
+    const container = document.getElementById('person_rows_container');
+    const template = document.getElementById('person-row-template');
+    const clone = template.content.cloneNode(true);
+    const row = clone.querySelector('.person-row');
+    const select = row.querySelector('.input-name');
+    const input = row.querySelector('.input-note');
+
+    let options = '<option value="">請選擇人員</option>';
+    sortedPeople.forEach(p => {
+        const val = p.id;
+        const isSelected = String(p.id) === String(selectedId) ? 'selected' : '';
+        const displayName = p.team_ ? `${p.name_} (${p.team_})` : p.name_;
+        options += `<option value="${val}" ${isSelected}>${displayName}</option>`;
+    });
+    select.innerHTML = options;
+    input.value = note;
+    container.appendChild(clone);
+};
+
+window.addAllMobile = function() {
+    const container = document.getElementById('person_rows_container');
+    // 取得目前已經在編輯器清單中的人員 ID
+    const currentIds = Array.from(container.querySelectorAll('.input-name'))
+                            .map(select => select.value);
+
+    // 遍歷所有人員，找出屬於「機動」組且不在目前清單中的人
+    sortedPeople.forEach(p => {
+        if (p.group_ === "機動" && !currentIds.includes(String(p.id))) {
+            addPersonRow(p.id);
+        }
+    });
+};
+
+window.addTeamRelated = function() {
+    const container = document.getElementById('person_rows_container');
+    // 取得目前已經在編輯器清單中的人員 ID
+    const currentIds = Array.from(container.querySelectorAll('.input-name'))
+                            .map(select => select.value);
+
+    // 遍歷所有人員，找出有分配小隊且不在目前清單中的人
+    sortedPeople.forEach(p => {
+        if (p.team_ && !currentIds.includes(String(p.id))) {
+            addPersonRow(p.id);
+        }
+    });
+};
+
+function getFormData() {
+    const jobName = document.getElementById('new_job_name').value;
+    const startDay = parseInt(document.getElementById('new_job_start_day').value);
+    const startHour = parseInt(document.getElementById('new_job_start_hour').value);
+    const startMinute = parseInt(document.getElementById('new_job_start_minute').value);
+    const endDay = parseInt(document.getElementById('new_job_end_day').value);
+    const endHour = parseInt(document.getElementById('new_job_end_hour').value);
+    const endMinute = parseInt(document.getElementById('new_job_end_minute').value);
+    const note = document.getElementById('job_common_note').value;
+    const isIdleJob = document.getElementById('apply_to_idle_checkbox').checked;
+
+    if (!jobName || isNaN(startDay) || isNaN(startHour) || isNaN(startMinute) ||
+        isNaN(endDay) || isNaN(endHour) || isNaN(endMinute)) {
+        alert('請輸入完整資訊');
+        return null;
+    }
+
+    if (startHour < 0 || startHour > 24 || endHour < 0 || endHour > 24 ||
+        startMinute < 0 || startMinute > 60 || endMinute < 0 || endMinute > 60) {
+        alert('時間輸入範圍不正確 (日:1-2, 時:0-24, 分:0-60)');
+        return null;
+    }
+
+    let start = (startDay - 1) * 24 + startHour + startMinute / 60;
+    let end = (endDay - 1) * 24 + endHour + endMinute / 60;
+
+    if (start >= end) { 
+        alert('結束時間必須晚於開始時間');
+        return null; 
+    }
+
+    const personnel = [];
+    if (!isIdleJob) {
+        const rows = document.querySelectorAll('#person_rows_container .person-row');
+        rows.forEach(row => {
+            const id = row.querySelector('.input-name').value;
+            const pNote = row.querySelector('.input-note').value;
+            if (id) personnel.push({ id: id, note: pNote });
+        });
+        if (personnel.length === 0) {
+            alert('請選擇至少一位人員');
+            return null;
+        }
+    }
+
+    return {
+        name: jobName,
+        start,
+        end,
+        color: selectedJobColor,
+        isIdleJob,
+        personnel,
+        note
+    };
+}
+
+window.confirmAddJob = function() {
+    if (editingJobId !== null) return;
+    
+    const data = getFormData();
+    if (!data) return;
+
+    const overlaps = checkOverlaps(data);
+    if (overlaps.length > 0) {
+        alert(`警告：${overlaps.join('、')}具有重疊的工作時間`);
+    }
+
+    const newJob = new Job(
+        data.name, data.start, data.end, data.color, 
+        data.isIdleJob, data.personnel, data.note
+    );
+    
+    allJobs.push(newJob);
+    saveAllData();
+    renderChartContent();
+    resetJobEditor();
+};
+
+window.confirmEditJob = function() {
+    if (editingJobId === null) return;
+
+    const data = getFormData();
+    if (!data) return;
+
+    const overlaps = checkOverlaps(data, editingJobId);
+    if (overlaps.length > 0) {
+        alert(`警告：${overlaps.join('、')}具有重疊的工作時間`);
+    }
+
+    const jobIndex = allJobs.findIndex(j => j.id === editingJobId);
+    if (jobIndex === -1) {
+        alert('找不到該工作');
+        return;
+    }
+
+    const job = allJobs[jobIndex];
+    job.name = data.name;
+    job.start = data.start;
+    job.end = data.end;
+    job.color = data.color;
+    job.isIdleJob = data.isIdleJob;
+    job.personnel = data.personnel;
+    job.note = data.note;
+
+    saveAllData();
+    renderChartContent();
+    resetJobEditor();
+};
+
+window.deleteJob = function() {
+    if (editingJobId === null) return;
+    
+    const job = allJobs.find(j => j.id === editingJobId);
+    if (job && confirm(`確定要刪除「${job.name}」嗎？`)) {
+        allJobs = allJobs.filter(j => j.id !== editingJobId);
+        saveAllData();
+        renderChartContent();
+        resetJobEditor();
+    }
+};
+
+function renderChartContent() {
+    const container = document.getElementById('gantt-chart-view');
+    if (!container) return;
+
+    // 儲存目前的捲動位置，避免重新渲染時畫面跳回左上角
+    const oldChart = container.querySelector('.gantt-chart');
+    let savedScrollLeft = 0;
+    let savedScrollTop = 0;
+    if (oldChart) {
+        savedScrollLeft = oldChart.scrollLeft;
+        savedScrollTop = oldChart.scrollTop;
+    }
+
+    container.innerHTML = '';
+
+    const formatTime = (t) => {
+        const h = Math.floor(t) % 24;
+        const m = Math.round((t % 1) * 60).toString().padStart(2, '0'); // 分鐘顯示 0-59
+        return `${h}:${m}`;
+    };
+    
+    const totalHours = endHour - startHour;
+    const timelineWidth = totalHours * hourWidth;
+
+    const chart = document.createElement('div');
+    chart.className = 'gantt-chart';
+
+    // 建立標頭
+    const header = document.createElement('div');
+    header.className = 'gantt-row gantt-header';
+
+    const headerLabelCol = document.createElement('div');
+    headerLabelCol.className = 'gantt-label-col';
+    headerLabelCol.appendChild(document.getElementById('zoom-controls-template').content.cloneNode(true));
+
+    const timelineHeader = document.createElement('div');
+    timelineHeader.className = 'gantt-timeline-col';
+    timelineHeader.style.width = timelineWidth + 'px';
+    timelineHeader.style.flex = '0 0 auto';
+
+    const day1End = Math.min(24, endHour);
+    const day2Start = Math.max(24, startHour);
+
+    if (day1End > startHour) {
+        const day1Label = document.createElement('div');
+        day1Label.className = 'gantt-day-label gantt-day-label-1';
+        day1Label.innerHTML = '<span>第一天</span>';
+        day1Label.style.left = '0%';
+        day1Label.style.width = ((day1End - startHour) / totalHours * 100) + '%';
+        timelineHeader.appendChild(day1Label);
+    }
+
+    if (endHour > day2Start) {
+        const day2Label = document.createElement('div');
+        day2Label.className = 'gantt-day-label gantt-day-label-2';
+        day2Label.innerHTML = '<span>第二天</span>';
+        day2Label.style.left = ((day2Start - startHour) / totalHours * 100) + '%';
+        day2Label.style.width = ((endHour - day2Start) / totalHours * 100) + '%';
+        timelineHeader.appendChild(day2Label);
+    }
+
+    for (let i = startHour + 0.5; i <= endHour; i += 1) { // 包含最後一個刻度
+        const tick = document.createElement('div');
+        tick.className = 'gantt-tick';
+        tick.style.left = ((i - startHour) / totalHours * 100) + '%'; 
+        tick.innerText = (i % 24);
+        timelineHeader.appendChild(tick);
+    }
+
+    // 渲染流程事件到表頭
+    allEvents.forEach(ev => {
+        const evStart = (ev.sDay - 1) * 24 + ev.sHour + ev.sMin / 60;
+        const evEnd = (ev.eDay - 1) * 24 + ev.eHour + ev.eMin / 60;
+
+        if (evEnd > startHour && evStart < endHour) {
+            const displayStart = Math.max(evStart, startHour);
+            const displayEnd = Math.min(evEnd, endHour);
+
+            const evDiv = document.createElement('div');
+            evDiv.className = 'gantt-event';
+            evDiv.style.left = ((displayStart - startHour) / totalHours * 100) + '%';
+            evDiv.style.width = ((displayEnd - displayStart) / totalHours * 100) + '%';
+            evDiv.innerText = ev.name;
+            evDiv.title = `${ev.name} | ${formatTime(evStart)} - ${formatTime(evEnd)}`; // 懸停顯示完整名稱
+            timelineHeader.appendChild(evDiv);
+        }
+    });
+
+    header.appendChild(headerLabelCol);
+    header.appendChild(timelineHeader);
+    chart.appendChild(header);
+
+    sortedPeople.forEach(p => {
+        const row = document.createElement('div');
+        row.className = 'gantt-row';
+        const bgColor = p.gender_ === '乾' ? '#e3f2fd' : (p.gender_ === '坤' ? '#fce4ec' : 'inherit');
+        
+        const personLabelCol = document.createElement('div');
+        personLabelCol.className = 'gantt-label-col';
+        personLabelCol.style.backgroundColor = bgColor;
+        personLabelCol.style.display = 'flex';
+        personLabelCol.style.justifyContent = 'center';
+        personLabelCol.style.alignItems = 'center';
+        const labelClone = document.getElementById('person-label-template').content.cloneNode(true);
+        labelClone.querySelector('.person-name').innerText = p.name_;
+        labelClone.querySelector('.person-team').innerText = p.team_ ? `(${p.team_})` : '';
+        personLabelCol.appendChild(labelClone);
+        row.appendChild(personLabelCol);
+
+        const timeline = document.createElement('div');
+        timeline.className = 'gantt-timeline-col';
+        timeline.style.width = timelineWidth + 'px';
+        timeline.style.flex = '0 0 auto';
+
+        const barsToDraw = [];
+
+        // 1. 收集一般工作 (Real Jobs)
+        const personRealJobs = allJobs.filter(j => !j.isIdleJob && Array.isArray(j.personnel) && j.personnel.some(pe => String(pe.id) === String(p.id)));
+        const occupiedIntervals = [];
+
+        personRealJobs.forEach(job => {
+            occupiedIntervals.push([job.start, job.end]);
+            const pEntry = job.personnel.find(pe => String(pe.id) === String(p.id));
+            const pNote = pEntry ? pEntry.note : '';
+            const displayNote = [job.note, pNote].filter(Boolean).join(' | ');
+
+            barsToDraw.push({
+                start: job.start,
+                end: job.end,
+                color: job.color,
+                opacity: REGULAR_JOB_OPACITY,
+                className: 'gantt-bar',
+                title: `${job.name} | ${formatTime(job.start)} - ${formatTime(job.end)}`,
+                note: displayNote || '',
+                onClick: (event) => { event.stopPropagation(); editJob(job.id); }
+            });
+        });
+
+        // 2. 收集空閒工作 (Idle Jobs)
+        const idleJobs = allJobs.filter(j => j.isIdleJob);
+        idleJobs.forEach(job => {
+            let segments = [[job.start, job.end]];
+            occupiedIntervals.forEach(occupied => {
+                let nextIdleSegments = []; 
+                segments.forEach(seg => {
+                    nextIdleSegments.push(...subtractInterval(seg, occupied));
+                });
+                segments = nextIdleSegments;
+            });
+
+            segments.forEach(seg => {
+                if (seg[0] < seg[1]) {
+                    barsToDraw.push({
+                        start: seg[0],
+                        end: seg[1],
+                        color: job.color,
+                        opacity: IDLE_JOB_OPACITY,
+                        className: 'gantt-bar idle-segment-bar',
+                        title: `${job.name} (空閒) | ${formatTime(seg[0])} - ${formatTime(seg[1])}`,
+                        note: job.note || '',
+                        onClick: (event) => { event.stopPropagation(); editJob(job.id); }
+                    });
+                }
+            });
+        });
+
+        // 3. 計算佈局 (Lanes)
+        let numLanes = 1;
+        if (displayMode === 'parallel') {
+            barsToDraw.sort((a, b) => a.start - b.start);
+            const lanes = []; // 儲存每一層最後一個工作的結束時間
+            barsToDraw.forEach(bar => {
+                let laneIndex = 0;
+                while (lanes[laneIndex] !== undefined && lanes[laneIndex] > bar.start + 0.0001) {
+                    laneIndex++;
+                }
+                bar.lane = laneIndex;
+                lanes[laneIndex] = bar.end;
+                if (laneIndex + 1 > numLanes) numLanes = laneIndex + 1;
+            });
+        }
+
+        // 調整行高
+        const rowHeight = displayMode === 'parallel' ? (numLanes * 40 + 8) : 40;
+        row.style.height = rowHeight + 'px';
+        const border_color = displayMode === 'parallel' ? '#d4d1d1' : '#eee';
+        row.style.borderBottom = '1px solid ' + border_color;
+
+        // 4. 渲染工作條
+        barsToDraw.forEach(barData => {
+            const bar = document.createElement('div');
+            bar.className = barData.className;
+            bar.style.left = ((barData.start - startHour) / totalHours * 100) + '%';
+            bar.style.width = ((barData.end - barData.start) / totalHours * 100) + '%';
+            bar.style.backgroundColor = barData.color;
+            bar.style.opacity = barData.opacity;
+
+            if (displayMode === 'parallel') {
+                bar.style.top = (4 + barData.lane * 40) + 'px';
+                bar.style.height = '40px';
+                bar.style.bottom = 'auto';
+            } else {
+                bar.style.top = '1px';
+                bar.style.bottom = '1px';
+                bar.style.height = '40px';
+            }
+            
+            const barContent = document.getElementById('gantt-bar-template').content.cloneNode(true);
+            barContent.querySelector('.bar-title').innerText = barData.title;
+            barContent.querySelector('.bar-note').innerText = barData.note;
+            bar.appendChild(barContent);
+            bar.title = barData.title;
+            bar.onclick = barData.onClick;
+            timeline.appendChild(bar);
+        });
+
+        row.appendChild(timeline);
+        chart.appendChild(row);
+    });
+
+    container.appendChild(chart);
+
+    // 恢復捲動位置
+    chart.scrollLeft = savedScrollLeft;
+    chart.scrollTop = savedScrollTop;
+}
+
+function floatToDayHourMinute(floatTime) {
+    const totalHours = floatTime;
+    const day = Math.floor(totalHours / 24) + 1; // +1 因為第一天是 0-23.99 小時
+    const remainingHours = totalHours % 24;
+    const hour = Math.floor(remainingHours);
+    const minute = Math.round((remainingHours - hour) * 60);
+    return { day, hour, minute };
+}
+
+window.editJob = function(jobId) {
+    const job = allJobs.find(j => j.id === jobId);
+    if (!job) return;
+
+    editingJobId = jobId;
+
+    document.getElementById('new_job_name').value = job.name;
+    document.getElementById('job_common_note').value = job.note;
+    selectedJobColor = job.color;
+    renderColorPicker();
+
+    const start = floatToDayHourMinute(job.start);
+    document.getElementById('new_job_start_day').value = start.day;
+    document.getElementById('new_job_start_hour').value = start.hour;
+    document.getElementById('new_job_start_minute').value = start.minute;
+
+    const end = floatToDayHourMinute(job.end);
+    document.getElementById('new_job_end_day').value = end.day;
+    document.getElementById('new_job_end_hour').value = end.hour;
+    document.getElementById('new_job_end_minute').value = end.minute;
+
+    const applyToIdleCheckbox = document.getElementById('apply_to_idle_checkbox');
+    applyToIdleCheckbox.checked = job.isIdleJob;
+    togglePersonnelInputs(job.isIdleJob);
+
+    const container = document.getElementById('person_rows_container');
+    container.innerHTML = '';
+    
+    if (!job.isIdleJob) {
+        job.personnel.forEach(pe => {
+            addPersonRow(pe.id, pe.note);
+        });
+        if (job.personnel.length === 0) {
+            addPersonRow();
+        }
+    } else {
+        addPersonRow(); // Add one disabled row just for visuals
+    }
+
+    const confirmButton = document.getElementById('confirm_job_button');
+    confirmButton.innerText = '確認修改'; // 編輯模式下統一顯示「確認修改」
+    confirmButton.onclick = confirmEditJob; // 綁定到修改函數
+    confirmButton.classList.add('btn-edit'); // 添加編輯模式的樣式
+    confirmButton.classList.remove('btn-add'); // 移除新增模式的樣式
+
+    const deleteButton = document.getElementById('delete_job_button');
+    if (deleteButton) {
+        deleteButton.style.display = 'block'; // 顯示刪除按鈕
+        deleteButton.onclick = deleteJob; // 綁定刪除函數
+    }
+};
+
+window.resetJobEditor = function() {
+    editingJobId = null;
+
+    document.getElementById('new_job_name').value = '';
+    /*
+    document.getElementById('new_job_start_day').value = '1';
+    document.getElementById('new_job_start_hour').value = '8';
+    document.getElementById('new_job_start_minute').value = '0';
+    document.getElementById('new_job_end_day').value = '1';
+    document.getElementById('new_job_end_hour').value = '10';
+    document.getElementById('new_job_end_minute').value = '0';
+    */
+
+    const noteInput = document.getElementById('job_common_note');
+    if (noteInput) noteInput.value = '';
+
+    document.getElementById('person_rows_container').innerHTML = '';
+    addPersonRow(); // 總是添加一個預設的人員行
+
+    selectedJobColor = availableColors[2];
+    renderColorPicker();
+
+    const confirmButton = document.getElementById('confirm_job_button');
+    confirmButton.innerText = '確認新增';
+    confirmButton.onclick = confirmAddJob; // 綁定回新增函數
+    confirmButton.classList.add('btn-add'); // 添加新增模式的樣式
+    confirmButton.classList.remove('btn-edit'); // 移除編輯模式的樣式
+
+    const deleteButton = document.getElementById('delete_job_button');
+    if (deleteButton) {
+        deleteButton.style.display = 'none'; // 隱藏刪除按鈕
+        deleteButton.onclick = null; // 清除綁定的函數
+    }
+
+    const applyToIdleCheckbox = document.getElementById('apply_to_idle_checkbox');
+    if (applyToIdleCheckbox) {
+        applyToIdleCheckbox.checked = false; // 取消勾選
+        applyToIdleCheckbox.disabled = false; // 啟用勾選框本身
+        togglePersonnelInputs(false); // 確保人員選擇器、新增人員按鈕和備註輸入框是啟用的
+    }
+};
+
+function renderColorPicker() {
+    const pickerContainer = document.getElementById('job_color_picker');
+    if (!pickerContainer) return;
+
+    pickerContainer.innerHTML = ''; // 清空之前的顏色圈
+
+    availableColors.forEach(color => {
+        const colorCircle = document.createElement('div');
+        colorCircle.className = 'color-circle';
+        colorCircle.style.backgroundColor = color;
+        if (color === selectedJobColor) {
+            colorCircle.classList.add('selected');
+        }
+        colorCircle.onclick = () => {
+            selectedJobColor = color;
+            renderColorPicker(); // 重新渲染以更新選中狀態
+        };
+        pickerContainer.appendChild(colorCircle);
+    });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    renderGanttChart();
+    
+    document.getElementById('apply_to_idle_checkbox').addEventListener('change', (event) => {
+        togglePersonnelInputs(event.target.checked); // 應用禁用狀態
+    });
+});
+
+window.changeZoom = function(delta) {
+    // 調整寬度並限制最小/最大範圍
+    hourWidth = Math.max(40, Math.min(800, hourWidth + delta));
+    renderChartContent();
+};
+
+window.changeDisplayMode = function() {
+    displayMode = (displayMode === 'default') ? 'parallel' : 'default';
+    renderChartContent();
+};
+
+window.showBusyStats = function() {
+    const statsRangeStart = 7.0; // 第一天 07:00
+    const statsRangeEnd = 42.0;  // 第二天 18:00 (24 + 18)
+    const totalDuration = statsRangeEnd - statsRangeStart;
+
+    const stats = sortedPeople.map(person => {
+        const personId = String(person.id);
+        const intervals = [];
+
+        allJobs.forEach(job => {
+            // 只計算非空閒人員工作 (Real Jobs)
+            if (!job.isIdleJob && job.personnel.some(p => String(p.id) === personId)) {
+                const overlapStart = Math.max(job.start, statsRangeStart);
+                const overlapEnd = Math.min(job.end, statsRangeEnd);
+                if (overlapStart < overlapEnd) {
+                    intervals.push([overlapStart, overlapEnd]);
+                }
+            }
+        });
+
+        let busyHours = 0;
+        if (intervals.length > 0) {
+            // 1. 依開始時間排序
+            intervals.sort((a, b) => a[0] - b[0]);
+            
+            // 2. 合併重疊區間
+            const merged = [intervals[0]];
+            for (let i = 1; i < intervals.length; i++) {
+                const last = merged[merged.length - 1];
+                if (intervals[i][0] <= last[1]) {
+                    // 有重疊，更新結束時間
+                    last[1] = Math.max(last[1], intervals[i][1]);
+                } else {
+                    // 無重疊，新增區間
+                    merged.push(intervals[i]);
+                }
+            }
+            // 3. 計算合併後的不重疊總時數
+            busyHours = merged.reduce((sum, inv) => sum + (inv[1] - inv[0]), 0);
+        }
+
+        const percentage = (busyHours / totalDuration) * 100;
+        return {
+            name: person.name_,
+            team: person.team_,
+            gender: person.gender_,
+            percentage: percentage
+        };
+    });
+
+    // 排序：低到高
+    stats.sort((a, b) => a.percentage - b.percentage);
+
+    const listContainer = document.getElementById('busy-stats-list');
+    listContainer.innerHTML = '';
+
+    stats.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'busy-item';
+
+        // 計算顏色：從綠色 (Hue 120) 到紅色 (Hue 0)
+        const hue = 120 * (1 - Math.min(100, item.percentage) / 100);
+        const color = `hsl(${hue}, 90%, 45%)`;
+
+        const nameColor = item.gender === '乾' ? '#31a3ff' : (item.gender === '坤' ? '#f43e7d' : 'inherit');
+        div.innerHTML = `
+            <div style="width: 75px; display: flex; flex-direction: column;">
+                <span style="font-weight:bold; color: ${nameColor};">${item.name}</span>
+            </div>
+            <div class="busy-bar-container">
+                <div class="busy-bar-fill" style="width: ${Math.min(100, item.percentage)}%; background-color: ${color};"></div>
+            </div>
+            <div style="width: 50px; text-align: right; font-weight: bold; color: ${color};">${item.percentage.toFixed(1)}%</div>
+        `;
+        listContainer.appendChild(div);
+    });
+
+    document.getElementById('busy-stats-modal').style.display = 'flex';
+};
+
+window.closeBusyStats = function() {
+    document.getElementById('busy-stats-modal').style.display = 'none';
+};

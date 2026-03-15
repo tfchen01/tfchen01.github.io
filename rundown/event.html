@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>流程事件 - 營隊細流安排系統</title>
+    <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="event.css">
+    <link rel="icon"       href="favicon.png">
+</head>
+
+<body onclick="clear_selection()">
+    <script src="navbar.js"></script> <!-- 注入導覽列 -->
+    
+    <main>
+        <div id="main_area">
+            <!-- 左側列表：顯示已排序的事件 -->
+            <div id="list_section">
+                <h2> 流程列表 </h2>
+                <div id="list_container"></div>
+            </div>
+
+            <!-- 右側編輯區：輸入與修改資料 -->
+            <div id="editor_section">
+                <h2 id="form_title"> 新增流程 </h2>
+                
+                <div id="editor_container" onclick="event.stopPropagation()">
+                    <div class="form_group">
+                        <label for="name">名稱</label>
+                        <input type="text" id="name">
+                    </div>
+
+                    <div class="form_row">
+                        <div class="form_group">
+                            <label>開始時間</label>
+                            <div class="time_inputs">
+                                <select id="s_day" style="width: 100px;">
+                                    <option value="1">第一天</option>
+                                    <option value="2">第二天</option>
+                                </select>
+                                <input type="number" id="s_hour" value="8" min="0" max="24" style="width: 60px;"> 時
+                                <input type="number" id="s_min" value="0" min="-5" max="60" step="5" style="width: 60px;"> 分
+                            </div>
+                        </div>
+                        
+                        <div class="form_group">
+                            <label>結束時間</label>
+                            <div class="time_inputs">
+                                <select id="e_day" style="width: 100px;">
+                                    <option value="1">第一天</option>
+                                    <option value="2">第二天</option>
+                                </select>
+                                <input type="number" id="e_hour" value="9" min="0" max="24" style="width: 60px;"> 時
+                                <input type="number" id="e_min" value="0" min="-5" max="60" step="5" style="width: 60px;"> 分
+                            </div>
+                        </div>
+                    </div>
+                    
+
+                    <div class="form_row">
+                        <div class="form_group">
+                            <label for="location">地點</label>
+                            <input type="text" id="location">
+                        </div>
+                        <div class="form_group">
+                            <label for="pic">負責人</label>
+                            <input type="text" id="pic">
+                        </div>
+                    </div>
+
+                    <div class="form_group">
+                        <label for="sound_notes">音控事項</label>
+                        <textarea id="sound_notes" rows="4"></textarea>
+                    </div>
+
+                    <div class="action_buttons">
+                        <button id="submit_btn" class="btn_main btn_add" onclick="handle_form_submit()">確認新增</button>
+                        <button id="delete_btn" class="btn_main btn_delete" onclick="handle_delete_event()">刪除事件</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="event.js"></script>
+</body>
+</html>

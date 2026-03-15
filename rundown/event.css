@@ -1,0 +1,104 @@
+/* 佈局容器 */
+#main_area {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+/* 左側列表區域 ************************************************************/
+#list_section {
+    flex: 1.5;
+    display: flex;
+    flex-direction: column;
+}
+
+#list_container {
+    background: #fff;
+    border-radius: 12px;
+    padding: 15px;
+    border: 1px solid #ddd;
+    height: calc(100vh - var(--nav-height));
+    margin-bottom: 20px; box-sizing: border-box;
+    overflow-y: auto; 
+}
+
+/* 列表項目樣式 */
+.person_item {
+    display: flex;
+    padding: 12px 15px;
+    margin-bottom: 8px;
+    background: #fbfbfb;
+    border: 1px solid #e6e6e6;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.person_item:hover {
+    background: #f8f9fa;
+}
+
+.person_item.selected {
+    border: 2px solid #1a73e8;
+    background: #f0f7ff;
+    box-shadow: 0 2px 8px rgba(26,115,232,0.1);
+}
+
+.person_content {
+    flex: 1;
+}
+
+.person_main {
+    font-size: 1.05em;
+    color: #1a73e8;
+    margin-bottom: 4px;
+}
+
+.person_note {
+    font-size: 0.9em;
+    color: #666;
+    margin-top: 2px;
+}
+
+/* 右側編輯區域 ************************************************************/
+#editor_section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+#editor_container {
+    background: #fff;
+    padding: 15px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    border: 1px solid #ddd;
+    box-sizing: border-box;
+    height: calc(100vh - var(--nav-height));
+    overflow-y: auto; 
+}
+
+#editor_container.edit_mode {
+    border-color: #1a73e8;
+}
+
+.form_group { display: flex; flex: 1; flex-direction: column; gap: 8px; margin-bottom: 15px; }
+.form_row { display: flex; gap: 15px; }
+.time_inputs { display: flex; align-items: center; gap: 5px; font-size: 0.9em; }
+.time_inputs input, .time_inputs select { 
+    padding: 10px; 
+    border: 1px solid #ddd; 
+    border-radius: 6px; 
+    box-sizing: border-box;
+}
+
+input[type="text"], textarea { padding: 10px; border: 1px solid #ddd; border-radius: 6px; width: 100%; box-sizing: border-box; }
+
+/* 按鈕 */
+.action_buttons { display: flex; gap: 10px; margin-top: 10px; }
+.btn_main { font-size: 1em; flex: 1; padding: 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; color: white; }
+.btn_add { background-color: #27ab4c; }
+.btn_edit { background-color: #1a73e8; }
+.btn_delete { background-color: #d93025; display: none; }

@@ -1,0 +1,285 @@
+/* 甘特圖樣式 */
+.gantt-chart {
+    display: flex; flex-direction: column; border: 1px solid #ddd; background-color: #fff; margin-bottom: 0px; overflow: auto; height: 60vh;
+}
+.gantt-row {
+    display: flex; border-bottom: 1px solid #eee; min-width: max-content; min-height: 40px; flex-shrink: 0;
+    background-color: #fff;
+}
+.gantt-header {
+    background-color: #f9f9f9; font-weight: bold; height: 80px; flex-shrink: 0; position: sticky; top: 0; z-index: 20; border-bottom: 2px solid #ddd;
+}
+.gantt-label-col {
+    width: 100px; flex-shrink: 0; border-right: 1px solid #ddd; display: flex; align-items: center; justify-content: center; position: sticky; left: 0; background-color: inherit; z-index: 10;
+}
+.gantt-timeline-col {
+    position: relative;
+    align-items: center;
+    justify-content: center;
+}
+.gantt-day-label {
+    position: absolute; top: 0px; height: 30px; text-align: center; font-size: 0.9em; display: flex; align-items: center;
+    background-color: #f3f3f3; 
+}
+.gantt-day-label-2 {
+    border-left: 1px solid #9a9a9a;
+    z-index: 1;
+}
+.gantt-day-label span {
+    position: sticky;
+    left: 100px;     /* 避免文字被左側固定的人員名稱欄（100px寬）遮住 */
+    right: 0;        /* 當區塊捲往左邊（消失中）時，讓文字能停留在可見範圍的最右側 */
+    margin: 0 auto;  /* 預設置中，除非消失 */
+    white-space: nowrap;
+    z-index: 1;
+    padding: 0 10px;
+}
+.gantt-tick {
+    position: absolute; top: 30px; height: 20px; 
+    border-left: 1px solid #9a9a9a; 
+    font-size: 0.9em; color: #666; align-items: flex-end;
+    padding-left: 2px; display: flex; 
+}
+.gantt-event {
+    position: absolute; top: 50px; height: 30px;
+    background: #f0f0f0; border: 1px solid #9a9a9a; border-radius: 4px;
+    text-align: center; font-size: 0.9em; 
+    display: flex; align-items: center; /* 垂直置中 */ justify-content: center;  /* 水平置中 */ 
+    white-space: nowrap; overflow: hidden;  /* 不超出邊界、不換行 */  
+}
+.gantt-bar {
+    position: absolute; top: 1px; bottom: 1px; background-color: #4285f4; border-radius: 4px; opacity: 0.8;
+    color: white; font-size: 10px; white-space: nowrap; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 4px; box-sizing: border-box;
+}
+.gantt-bar:hover {
+    opacity: 1; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.gantt-bar-idle { /* 空閒人員工作的特殊樣式 */
+    background-color: rgba(100, 149, 237, 0.5) !important; /* 淺藍色半透明，使用 !important 確保覆蓋 */
+    border: 1px dashed #6495ED; /* 虛線邊框 */
+    color: #333; /* 調整文字顏色 */
+    opacity: 0.8;
+    font-style: italic;
+}
+
+/* 編輯器樣式 */
+.job-editor { display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; background: #fff; border: 1px solid #e3e6f0; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 0.15rem 1.75rem 0 rgba(58,59,69,0.15); }
+.editor-left { flex: 0.8; min-width: 500px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid #eee; padding-right: 20px; }
+.editor-right { flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 10px; }
+.editor-bottom {
+    width: 100%;
+    margin-top: 10px;
+    padding-top: 15px;
+    border-top: 1px solid #eee; /* 修正：將刪除按鈕放在左邊，確認按鈕放在右邊 */
+    display: flex; /* 使用 Flexbox 佈局 */
+    justify-content: flex-end; /* 靠右對齊 */
+    align-items: center; /* 垂直居中 */
+    gap: 10px; /* 按鈕之間的間距 */
+}
+.right-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.person-row { display: flex; gap: 10px; margin-bottom: 8px; }
+.input-name { flex: 1; } .input-note { flex: 2; }
+.person-row input, .person-row select { padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+.btn-icon { background: none; border: none; color: #d93025; cursor: pointer; font-size: 1.2em; }
+.btn-action { padding: 6px 12px; border-radius: 4px; border: none; cursor: pointer; font-weight: bold; }
+.btn-add-person { 
+    background-color: #27ab4c; 
+    color: white; 
+    display: block; 
+    margin: 0px 0; 
+}
+.btn-add-all-mobile { 
+    background-color: #27ab4c; 
+    color: white; 
+    display: block; 
+    margin: 0px 0; 
+}
+.btn-add-teamrelated { 
+    background-color: #27ab4c; 
+    color: white; 
+    display: block; 
+    margin: 0px 0; 
+}
+.btn-confirm.btn-add { /* 新增模式的確認按鈕 */
+    background-color: #27ab4c;
+    color: white;
+    padding: 10px 20px; /* 調整 padding */
+    font-size: 1.1em;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.btn-confirm.btn-edit { /* 編輯模式的確認按鈕 */
+    background-color: #1a73e8; /* 藍色 */
+    color: white;
+    padding: 10px 20px;
+    font-size: 1.1em;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.btn-delete-job { /* 刪除按鈕樣式 */
+    background-color: #d93025; /* 紅色 */
+    color: white;
+    padding: 10px 20px;
+    font-size: 1.1em;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.person-row input:disabled,
+.person-row select:disabled {
+    background-color: #e9ecef; /* 淺灰色背景 */
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+.btn-add-person:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+#apply_to_idle_checkbox:disabled + label {
+    color: #6c757d; /* 禁用時標籤變灰 */
+    cursor: not-allowed;
+}
+.form-group label { display: block; margin-bottom: 5px; }
+.form-group input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+input, select, textarea { padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; font-weight: normal; }
+
+/* 顏色選擇器容器 */
+.color-picker-container {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    margin-bottom: 15px;
+    flex-wrap: wrap; /* 允許換行 */
+}
+
+/* 顏色圈 */
+.color-circle {
+    width: 28px; /* 稍微大一點 */
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent; /* 預設透明邊框 */
+    transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    box-sizing: border-box; /* 確保邊框不會增加總尺寸 */
+}
+
+/* 選中時的顏色圈樣式 */
+.color-circle.selected {
+    border-color: #333; /* 選中時顯示深色邊框 */
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.2); /* 額外陰影效果 */
+}
+
+/* 控制項樣式 */
+.controls {
+    display: flex;
+    flex-direction:column;
+    align-items: center;
+    gap: 5px;
+}
+.zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-zoom {
+    width: 35px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s;
+}
+.btn-zoom:hover, .btn-display-switch:hover {
+    opacity: 0.8;
+}
+.btn-zoom-in {
+    background-color: #84dc9d; /* 綠色，與新增按鈕一致 */
+}
+.btn-zoom-out {
+    background-color: #fbb3ad; /* 紅色，與刪除按鈕一致 */
+}
+.btn-display-switch {
+    width: 80px;
+    height: 35px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9em;
+    font-weight: bold;
+    color: rgb(255, 255, 255);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s;
+    background-color: #7db1f4
+}
+
+/* 忙碌度統計彈窗樣式 */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+.modal-content {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    width: 450px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+}
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
+}
+.close-modal {
+    background: none;
+    border: none;
+    font-size: 1.5em;
+    cursor: pointer;
+    color: #666;
+}
+.modal-body {
+    overflow-y: auto;
+    flex-grow: 1;
+}
+.busy-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+.busy-bar-container {
+    flex: 1;
+    height: 12px;
+    background: #eee;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 0 15px;
+}
+.busy-bar-fill {
+    height: 100%;
+    transition: width 0.3s ease, background-color 0.3s ease;
+}
