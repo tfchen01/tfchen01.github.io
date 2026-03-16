@@ -11,9 +11,14 @@ const BANK_OPTIONS = {
 
 // 全域狀態
 let currentQuestions = [];
-let questionHistory = [];
 let historyPointer = -1;
 let currentCorrectOriginalIndex = -1;
+
+/**
+ * 檔案內容快取 (key: filename -> value: decrypted data)
+ * 避免重複進行 Fetch 與耗時的 AES 解密運算。
+ */
+const fileCache = new Map();
 
 /**
  * 使用 AES-256-CBC 解密字串，支援中英文。
@@ -43,10 +48,23 @@ function decrypt(key, encrypted) {
 }
 
 /**
+ * 取得標準化的加密檔名（確保具有 enc_ 前綴）
+ */
+function getEncryptedFilename(filename) {
+    return filename.startsWith("enc_") ? filename : "enc_" + filename;
+}
+
+/**
  * 給定與此腳本相同路徑下的 JSON 檔名，讀取內容、解密並解析為 JSON 物件。
  * 在瀏覽器中，這需要透過相對路徑的 fetch 達成。
  */
 async function decryptJSONFile(key, filename) {
+    // 使用 key 與 filename 組合作為快取鍵值，確保若金鑰變更時不會讀到舊資料
+    const cacheKey = `${key}_${filename}`;
+    if (fileCache.has(cacheKey)) {
+        return fileCache.get(cacheKey);
+    }
+
     // 使用相對路徑讀取同資料夾下的檔案
     const response = await fetch(`./${filename}`);
     if (!response.ok) {
@@ -54,7 +72,11 @@ async function decryptJSONFile(key, filename) {
     }
     const encryptedData = await response.text();
     const decryptedStr = decrypt(key, encryptedData.trim());
-    return JSON.parse(decryptedStr);
+    const data = JSON.parse(decryptedStr);
+
+    // 存入快取
+    fileCache.set(cacheKey, data);
+    return data;
 }
 
 /**
@@ -63,7 +85,6 @@ async function decryptJSONFile(key, filename) {
  */
 async function loadBankQuestions(bankName, key) {
     currentQuestions = [];
-    questionHistory = [];
     historyPointer = -1;
     const fileList = BANK_OPTIONS[bankName];
     if (!fileList) throw new Error("找不到該銀行的題庫配置");
@@ -71,7 +92,7 @@ async function loadBankQuestions(bankName, key) {
     let lastError = null;
     for (let i = 0; i < fileList.length; i++) {
         const originalName = fileList[i];
-        const filename = originalName.startsWith("enc_") ? originalName : "enc_" + originalName;
+        const filename = getEncryptedFilename(originalName);
 
         try {
             const data = await decryptJSONFile(key, filename);
@@ -95,6 +116,12 @@ async function loadBankQuestions(bankName, key) {
         throw lastError;
     }
 
+    // 隨機打亂題目順序 (Fisher-Yates Shuffle)，確保同一輪內不重複
+    for (let i = currentQuestions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [currentQuestions[i], currentQuestions[j]] = [currentQuestions[j], currentQuestions[i]];
+    }
+
     showNextQuestion();
 }
 
@@ -107,7 +134,7 @@ async function getBankTotalCount(bankName, key) {
 
     let total = 0;
     for (const originalName of fileList) {
-        const filename = originalName.startsWith("enc_") ? originalName : "enc_" + originalName;
+        const filename = getEncryptedFilename(originalName);
         try {
             const data = await decryptJSONFile(key, filename);
             if (Array.isArray(data)) {
@@ -128,16 +155,13 @@ async function getBankTotalCount(bankName, key) {
 function showNextQuestion() {
     if (currentQuestions.length === 0) return;
 
-    // 如果指標不在最後一個，表示正在查看歷史，點擊下一題應往後移一位
-    if (historyPointer < questionHistory.length - 1) {
+    // 如果還沒到最後一題，則指針加 1 並渲染
+    if (historyPointer < currentQuestions.length - 1) {
         historyPointer++;
+        renderQuestion(historyPointer);
     } else {
-        // 否則，隨機抽一個新題目並加入歷史紀錄
-        const randomIndex = Math.floor(Math.random() * currentQuestions.length);
-        questionHistory.push(randomIndex);
-        historyPointer++;
+        alert("已經是最後一題了！本輪練習已完成。");
     }
-    renderQuestion(questionHistory[historyPointer]);
 }
 
 /**
@@ -146,7 +170,7 @@ function showNextQuestion() {
 function showPreviousQuestion() {
     if (historyPointer > 0) {
         historyPointer--;
-        renderQuestion(questionHistory[historyPointer]);
+        renderQuestion(historyPointer);
     }
 }
 
