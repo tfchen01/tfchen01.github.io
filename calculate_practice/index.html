@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心算練習</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 50px;
+            background-color: #f0f8ff;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            text-align: center;
+            min-width: 320px;
+        }
+        .numbers {
+            font-size: 28px;
+            margin: 20px 0;
+            line-height: 1.6;
+            text-align: right;
+            display: inline-block;
+            letter-spacing: 2px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            margin: 10px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #4CAF50;
+            color: white;
+            transition: background-color 0.3s;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .answer {
+            font-size: 32px;
+            color: #d32f2f;
+            margin-top: 20px;
+            font-weight: bold;
+            min-height: 48px;
+        }
+        hr {
+            border: 1px solid #eee;
+            width: 100%;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div>
+        <button onclick="generateQuestion()">出題</button>
+        <button id="showAnswerBtn" onclick="showAnswer()" disabled>顯示答案</button>
+    </div>
+    <div class="numbers" id="questionArea"></div>
+    <hr>
+    <div class="answer" id="answerArea"></div>
+</div>
+
+<script>
+    let currentTotal = 0;
+
+    function generateQuestion() {
+        // 定義個數與長度的權重陣列
+        const ns = [3, 4, 4, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7, 8, 8, 8, 9, 9, 10];
+        const ms = [3, 4, 4, 5, 5, 5, 6, 6];
+
+        // 從陣列中隨機取出一個元素的函式
+        const getRandomItem = arr => arr[Math.floor(Math.random() * arr.length)];
+
+        const n = getRandomItem(ns);
+        currentTotal = 0;
+        let questionHTML = '';
+
+        for (let i = 0; i < n; i++) {
+            const m = getRandomItem(ms);
+            let s = '';
+            for (let j = 0; j < m; j++) {
+                s += Math.floor(Math.random() * 10).toString();
+            }
+            const num = parseInt(s, 10);
+            currentTotal += num;
+            questionHTML += `<div>${num.toLocaleString('en-US')}</div>`;
+        }
+
+        document.getElementById('questionArea').innerHTML = questionHTML;
+        document.getElementById('answerArea').innerHTML = ''; // 清空前一次的答案
+        document.getElementById('showAnswerBtn').disabled = false; // 啟用顯示答案按鈕
+    }
+
+    function showAnswer() {
+        document.getElementById('answerArea').innerHTML = currentTotal.toLocaleString('en-US');
+    }
+</script>
+
+</body>
+</html>
