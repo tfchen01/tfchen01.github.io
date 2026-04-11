@@ -67,7 +67,6 @@
 <div class="container">
     <div>
         <button onclick="generateQuestion()">出題</button>
-        <button id="showAnswerBtn" onclick="showAnswer()" disabled>顯示答案</button>
     </div>
     <div class="numbers" id="questionArea"></div>
     <hr>
@@ -101,12 +100,7 @@
         }
 
         document.getElementById('questionArea').innerHTML = questionHTML;
-        document.getElementById('answerArea').innerHTML = ''; // 清空前一次的答案
-        document.getElementById('showAnswerBtn').disabled = false; // 啟用顯示答案按鈕
-    }
-
-    function showAnswer() {
-        document.getElementById('answerArea').innerHTML = currentTotal.toLocaleString('en-US');
+        document.getElementById('answerArea').innerHTML = currentTotal.toLocaleString('en-US'); // 直接顯示答案
     }
 </script>
 
