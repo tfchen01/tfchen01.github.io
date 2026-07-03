@@ -36,6 +36,7 @@ main {
     font-weight: bold;
     transition: background-color 0.2s;
     user-select: none;
+    text-decoration: none; /* 移除 a 標籤預設的底線 */
     border-bottom: 4px solid transparent;
 }
 .nav_item:hover {

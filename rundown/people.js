@@ -26,7 +26,7 @@ class Person {
 }
 
 const valid_gender = ["乾", "坤"];
-const valid_group = ["幹部", "組員", "機動"];
+const valid_group = ["幹部", "組員", "機動", "外部"];
 let people_list = [];
 let editing_id = null;
 let dragging_id = null;

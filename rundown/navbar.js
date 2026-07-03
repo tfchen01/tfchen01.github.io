@@ -1,4 +1,4 @@
-const localStorage_keys = ['people_data', 'jobs_data', 'events_data'];
+const localStorage_keys = ['people_data', 'jobs_data', 'events_data', 'room_assignments'];
 
 document.addEventListener("DOMContentLoaded", () => {
     const navHTML = `
@@ -29,15 +29,16 @@ document.addEventListener("DOMContentLoaded", () => {
             .btn_confirm:hover { background: #2e59d9; }
         </style>
         <nav id="nav_banner">
-            <div id="nav_event"  class="nav_item" onclick="location.href='event.html'" > 總流程   </div>
-            <div id="nav_people" class="nav_item" onclick="location.href='people.html'"> 人員管理 </div>
-            <div id="nav_job"    class="nav_item" onclick="location.href='job.html'"   > 工作安排 </div>
+            <a id="nav_event"  class="nav_item" href="event.html" > 總流程   </a>
+            <a id="nav_people" class="nav_item" href="people.html"> 人員管理 </a>
+            <a id="nav_room"   class="nav_item" href="room.html"  > 房間分配 </a>
+            <a id="nav_job"    class="nav_item" href="job.html"   > 工作安排 </a>
             
             <div style="flex-grow: 1;"></div>             <!-- 左右對齊填充物 -->
 
-            <div id="nav_savecsv" class="nav_item" onclick="saveCsvData()"   title="輸出表格 (Excel可讀)"> 輸出CSV </div>
-            <div id="nav_export"  class="nav_item" onclick="exportAllData()" title="匯出所有資料 (電腦閱讀格式，存檔備份用)"> 匯出 </div>
-            <div id="nav_import"  class="nav_item" onclick="importAllData()" title="匯入先前資料"> 匯入 </div>
+            <a id="nav_savecsv" class="nav_item" onclick="saveCsvData()"   title="輸出表格 (Excel可讀)"> 輸出CSV </a>
+            <a id="nav_export"  class="nav_item" onclick="exportAllData()" title="匯出所有資料 (電腦閱讀格式，存檔備份用)"> 匯出 </a>
+            <a id="nav_import"  class="nav_item" onclick="importAllData()" title="匯入先前資料"> 匯入 </a>
         </nav>
         <div id="export_modal" class="modal_overlay" style="display:none;" onclick="if(event.target===this) closeExportModal()">
             <div class="modal_content">
@@ -46,6 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <label><input type="checkbox" id="export_events" checked> 總流程</label>
                     <label><input type="checkbox" id="export_people" checked> 人員管理</label>
                     <label><input type="checkbox" id="export_jobs" checked> 工作安排</label>
+                    <label><input type="checkbox" id="export_room" checked> 房間分配</label>
                 </div>
                 <div class="export_filename">
                     <label>檔案名稱</label>
@@ -78,14 +80,16 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById('nav_event').classList.add('active');
     } else if (path.endsWith('people.html')) {
         document.getElementById('nav_people').classList.add('active');
+    } else if (path.endsWith('room.html')) {
+        document.getElementById('nav_room').classList.add('active');
     } else if (path.endsWith('job.html')) {
         document.getElementById('nav_job'   ).classList.add('active');
     } else {
-        console.assert(false, "unknown page");
+        // No active tab for other pages or index
     }
 
     // 監聽匯出選項變化，即時更新檔名
-    ['export_events', 'export_people', 'export_jobs'].forEach(id => {
+    ['export_events', 'export_people', 'export_jobs', 'export_room'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('change', updateExportFilename);
     });
@@ -102,6 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (document.getElementById('export_events').checked) contentTags += "_流程";
         if (document.getElementById('export_people').checked) contentTags += "_人員";
         if (document.getElementById('export_jobs').checked) contentTags += "_工作";
+        if (document.getElementById('export_room').checked) contentTags += "_房間";
         
         const input = document.getElementById('export_filename_input');
         if (input) input.value = `${timestamp}${contentTags}`;
@@ -126,7 +131,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const keysMap = {
             'export_events': 'events_data',
             'export_people': 'people_data',
-            'export_jobs': 'jobs_data'
+            'export_jobs': 'jobs_data',
+            'export_room': 'room_assignments'
         };
 
         let hasSelection = false;
@@ -201,6 +207,29 @@ document.addEventListener("DOMContentLoaded", () => {
         const jobs = JSON.parse(localStorage.getItem('jobs_data') || '[]');
         const people = JSON.parse(localStorage.getItem('people_data') || '[]');
 
+        // 建立姓名縮寫邏輯
+        const lastNameMap = new Map();
+        people.forEach(p => {
+            if (p.name_ && p.name_.length >= 2) {
+                const lastTwo = p.name_.slice(-2);
+                if (!lastNameMap.has(lastTwo)) {
+                    lastNameMap.set(lastTwo, []);
+                }
+                lastNameMap.get(lastTwo).push(p.name_);
+            }
+        });
+        const getDisplayName = (fullName) => {
+            if (!fullName || fullName.length < 2) return fullName;
+            const lastTwo = fullName.slice(-2);
+            const matches = lastNameMap.get(lastTwo);
+            // 如果對應的後兩字有多人使用，則這些人全部使用全名
+            if (matches && matches.length > 1) {
+                return fullName;
+            }
+            // 否則（只有一人使用該後兩字），使用縮寫
+            return lastTwo;
+        };
+
         // 預先處理人員分組 ID，用於後續判斷
         const teamIds = people.filter(p => p.team_).map(p => String(p.id)).sort();
         const mobileIds = people.filter(p => p.group_ === "機動").map(p => String(p.id)).sort();
@@ -263,7 +292,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     } else {
                         personnelPart = "：" + (job.personnel || []).map(pe => {
                             const p = people.find(x => String(x.id) === String(pe.id));
-                            const pName = p ? p.name_ : "未知人員";
+                            const pName = p ? getDisplayName(p.name_) : "未知人員";
                             return pe.note ? `${pName}（${pe.note}）` : pName;
                         }).join("、");
                     }

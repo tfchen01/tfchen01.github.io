@@ -72,7 +72,7 @@ function loadAllData() {
     sortedPeople = [];
     if (peopleRaw) {
         const people = JSON.parse(peopleRaw);
-        const valid_gender = ["乾", "坤"];
+        const valid_gender = ["乾", "坤"]; // These are for sorting
         const valid_group = ["幹部", "組員", "機動"];
         
         valid_gender.forEach(gender => {
@@ -183,11 +183,16 @@ window.addPersonRow = function(selectedId = '', note = '') {
     const input = row.querySelector('.input-note');
 
     let options = '<option value="">請選擇人員</option>';
+    let lastGender = null;
     sortedPeople.forEach(p => {
+        if (lastGender && p.gender_ !== lastGender) {
+            options += '<option disabled>------------------------------------</option>';
+        }
         const val = p.id;
         const isSelected = String(p.id) === String(selectedId) ? 'selected' : '';
         const displayName = p.team_ ? `${p.name_} (${p.team_})` : p.name_;
         options += `<option value="${val}" ${isSelected}>${displayName}</option>`;
+        lastGender = p.gender_;
     });
     select.innerHTML = options;
     input.value = note;

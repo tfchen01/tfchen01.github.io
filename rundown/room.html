@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>房間分配</title>
+    <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="room.css">
+    <link rel="icon"       href="favicon.png">
+</head>
+<body>
+    <script src="navbar.js"></script> <!-- 注入導覽列 -->
+
+    <main>
+        <div class="page-container">
+            <!-- 上方控制區 -->
+            <div class="top-controls">
+                <div class="day-switcher">
+                    <button id="btn_day0" class="day-btn active" onclick="switchDay(0)">週五</button>
+                    <button id="btn_day1" class="day-btn" onclick="switchDay(1)">週六</button>
+                </div>
+                <button id="copy_btn" class="copy-btn" onclick="copyAssignments()">從週六複製</button>
+            </div>
+
+            <!-- 中間分配區 -->
+            <div class="assignment-area">
+                <!-- 乾道 -->
+                <div id="gender_section_乾" class="gender-section">
+                    <h2>乾道</h2>
+                    <div class="unassigned-container" id="unassigned_乾" ondragover="allowDrop(event)" ondrop="dropToUnassigned(event, '乾')"></div>
+                    <div class="rooms-container" id="rooms_乾"></div>
+                </div>
+                <!-- 坤道 -->
+                <div id="gender_section_坤" class="gender-section">
+                    <h2>坤道</h2>
+                    <div class="unassigned-container" id="unassigned_坤" ondragover="allowDrop(event)" ondrop="dropToUnassigned(event, '坤')"></div>
+                    <div class="rooms-container" id="rooms_坤"></div>
+                </div>
+            </div>
+
+            <!-- 下方警告區 -->
+            <div class="warning-area" id="warning_area">
+                <!-- 警告訊息會動態插入此處 -->
+            </div>
+        </div>
+    </main>
+
+    <script src="room.js"></script>
+</body>
+</html>
