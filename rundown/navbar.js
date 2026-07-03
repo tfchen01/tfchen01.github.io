@@ -308,6 +308,26 @@ document.addEventListener("DOMContentLoaded", () => {
             rows.push([col1, col2, col3, col4, col5, col6, col7]);
         });
 
+        // 新增：在結尾加入課務組成員表格
+        // 1. 空五行
+        for (let i = 0; i < 5; i++) {
+            rows.push([]);
+        }
+
+        // 2. 準備課務組成員資料
+        const keWuZu = people.filter(p => p.group_ !== '外部');
+        const keWuZuGan = keWuZu.filter(p => p.gender_ === '乾').map(p => getDisplayName(p.name_));
+        const keWuZuKun = keWuZu.filter(p => p.gender_ === '坤').map(p => getDisplayName(p.name_));
+
+        const ganStr = `乾道：\n${keWuZuGan.join('、')}，共${keWuZuGan.length}人`;
+        const kunStr = `坤道：\n${keWuZuKun.join('、')}，共${keWuZuKun.length}人`;
+        
+        const membersCell = `${ganStr}\n${kunStr}`;
+
+        // 3. 加入新的一行
+        rows.push(["【課務組成員】", membersCell]);
+
+
         // 生成 CSV 內容並處理轉義與 BOM (確保 Excel 正確讀取 UTF-8)
         const csvContent = rows.map(row => 
             row.map(cell => `"${cell.toString().replace(/"/g, '""')}"`).join(",")
