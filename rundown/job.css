@@ -70,12 +70,13 @@
     width: 100%;
     margin-top: 10px;
     padding-top: 15px;
-    border-top: 1px solid #eee; /* 修正：將刪除按鈕放在左邊，確認按鈕放在右邊 */
-    display: flex; /* 使用 Flexbox 佈局 */
-    justify-content: flex-end; /* 靠右對齊 */
-    align-items: center; /* 垂直居中 */
-    gap: 10px; /* 按鈕之間的間距 */
+    border-top: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
 }
+.editor-bottom-left { display: flex; align-items: center; gap: 10px; }
 .right-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .person-row { display: flex; gap: 10px; margin-bottom: 8px; }
 .input-name { flex: 1; } .input-note { flex: 2; }
@@ -120,6 +121,15 @@
 }
 .btn-delete-job { /* 刪除按鈕樣式 */
     background-color: #d93025; /* 紅色 */
+    color: white;
+    padding: 10px 20px;
+    font-size: 1.1em;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.btn-copy-job {
+    background-color: #ff9800;
     color: white;
     padding: 10px 20px;
     font-size: 1.1em;

@@ -634,6 +634,36 @@ window.editJob = function(jobId) {
         deleteButton.style.display = 'block'; // 顯示刪除按鈕
         deleteButton.onclick = deleteJob; // 綁定刪除函數
     }
+
+    const copyButton = document.getElementById('copy_job_button');
+    if (copyButton) {
+        copyButton.style.display = 'block';
+        copyButton.onclick = copyJob;
+    }
+};
+
+window.copyJob = function() {
+    if (editingJobId === null) return;
+
+    editingJobId = null;
+
+    const confirmButton = document.getElementById('confirm_job_button');
+    confirmButton.innerText = '確認新增';
+    confirmButton.onclick = confirmAddJob;
+    confirmButton.classList.add('btn-add');
+    confirmButton.classList.remove('btn-edit');
+
+    const deleteButton = document.getElementById('delete_job_button');
+    if (deleteButton) {
+        deleteButton.style.display = 'none';
+        deleteButton.onclick = null;
+    }
+
+    const copyButton = document.getElementById('copy_job_button');
+    if (copyButton) {
+        copyButton.style.display = 'none';
+        copyButton.onclick = null;
+    }
 };
 
 window.resetJobEditor = function() {
@@ -668,6 +698,12 @@ window.resetJobEditor = function() {
     if (deleteButton) {
         deleteButton.style.display = 'none'; // 隱藏刪除按鈕
         deleteButton.onclick = null; // 清除綁定的函數
+    }
+
+    const copyButton = document.getElementById('copy_job_button');
+    if (copyButton) {
+        copyButton.style.display = 'none';
+        copyButton.onclick = null;
     }
 
     const applyToIdleCheckbox = document.getElementById('apply_to_idle_checkbox');

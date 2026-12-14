@@ -118,14 +118,19 @@ function handle_delete_person() {
 function render_list() {
     const container = document.getElementById('list_container');
     container.innerHTML = '';
+    const dry_count = people_list.filter(p => p.gender_ === '乾').length;
+    const kun_count = people_list.filter(p => p.gender_ === '坤').length;
+    document.getElementById('list_title').innerText = `人員名單（乾：${dry_count}　坤：${kun_count}）`;
     valid_gender.forEach(gender => {
         const g_wrap = document.createElement('div');
         g_wrap.className = `gender_group group_${gender}`;
-        g_wrap.innerHTML = `<div class="gender_title">${gender}道</div>`;
+        const gender_count = people_list.filter(p => p.gender_ === gender).length;
+        g_wrap.innerHTML = `<div class="gender_title">${gender}道（${gender_count}）</div>`;
         valid_group.forEach(group_name => {
             const sub_group = document.createElement('div');
             sub_group.className = 'sub_group';
-            sub_group.innerHTML = `<div class="sub_group_title">${group_name}</div>`;
+            const group_count = people_list.filter(p => p.gender_ === gender && p.group_ === group_name).length;
+            sub_group.innerHTML = `<div class="sub_group_title">${group_name}（${group_count}）</div>`;
             const filtered = people_list.filter(p => p.gender_ === gender && p.group_ === group_name).sort((a, b) => a.order - b.order);
             filtered.forEach(person => {
                 const item = document.createElement('div');
@@ -165,7 +170,7 @@ function render_list() {
                 };
                 sub_group.appendChild(item);
             });
-            if (filtered.length > 0) g_wrap.appendChild(sub_group);
+            g_wrap.appendChild(sub_group);
         });
         container.appendChild(g_wrap);
     });
