@@ -151,9 +151,16 @@ function checkOverlaps(jobData, excludeJobId = null) {
     return overlappingPeopleNames;
 }
 
+function updatePersonDropdownContainer() {
+    const container = document.getElementById('person_rows_container');
+    const hasOpenDropdown = container.querySelector('.person-options:not([hidden])');
+    container.classList.toggle('dropdown-open', Boolean(hasOpenDropdown));
+}
+
 function togglePersonnelInputs(disable) {
     const personRowsContainer = document.getElementById('person_rows_container');
     const selects = personRowsContainer.querySelectorAll('.input-name');
+    const searchInputs = personRowsContainer.querySelectorAll('.person-search');
     const notes = personRowsContainer.querySelectorAll('.input-note');
     const deleteButtons = personRowsContainer.querySelectorAll('.delete-row');
     const addPersonBtn = document.querySelector('.btn-add-person');
@@ -161,6 +168,17 @@ function togglePersonnelInputs(disable) {
     const addTeamRelatedBtn = document.querySelector('.btn-add-teamrelated');
 
     selects.forEach(s => { s.disabled = disable; s.style.backgroundColor = disable ? '#e9ecef' : ''; s.style.cursor = disable ? 'not-allowed' : 'pointer'; });
+    searchInputs.forEach(input => {
+        input.disabled = disable;
+        input.style.backgroundColor = disable ? '#e9ecef' : '';
+        input.style.cursor = disable ? 'not-allowed' : 'text';
+        if (disable) {
+            const options = input.parentElement.querySelector('.person-options');
+            options.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+        }
+    });
+    updatePersonDropdownContainer();
     notes.forEach(n => { n.disabled = disable; n.style.backgroundColor = disable ? '#e9ecef' : ''; n.style.cursor = disable ? 'not-allowed' : 'text'; });
     deleteButtons.forEach(btn => { btn.disabled = disable; btn.style.opacity = disable ? '0.6' : '1'; btn.style.cursor = disable ? 'not-allowed' : 'pointer'; });
     if (addPersonBtn) { addPersonBtn.disabled = disable; addPersonBtn.style.opacity = disable ? '0.6' : '1'; addPersonBtn.style.cursor = disable ? 'not-allowed' : 'pointer'; }
@@ -180,23 +198,104 @@ window.addPersonRow = function(selectedId = '', note = '') {
     const clone = template.content.cloneNode(true);
     const row = clone.querySelector('.person-row');
     const select = row.querySelector('.input-name');
+    const search = row.querySelector('.person-search');
+    const options = row.querySelector('.person-options');
     const input = row.querySelector('.input-note');
 
-    let options = '<option value="">請選擇人員</option>';
-    let lastGender = null;
-    sortedPeople.forEach(p => {
-        if (lastGender && p.gender_ !== lastGender) {
-            options += '<option disabled>------------------------------------</option>';
-        }
-        const val = p.id;
-        const isSelected = String(p.id) === String(selectedId) ? 'selected' : '';
-        const displayName = p.team_ ? `${p.name_} (${p.team_})` : p.name_;
-        options += `<option value="${val}" ${isSelected}>${displayName}</option>`;
-        lastGender = p.gender_;
+    const people = sortedPeople.map(person => ({
+        person,
+        id: String(person.id),
+        label: person.team_ ? `${person.name_} (${person.team_})` : person.name_,
+        gender: person.gender_
+    }));
+
+    people.forEach(({ id, label }) => {
+        select.add(new Option(label, id));
     });
-    select.innerHTML = options;
+
+    const selectedPerson = people.find(({ id }) => id === String(selectedId));
+    if (selectedPerson) {
+        select.value = selectedPerson.id;
+        search.value = selectedPerson.label;
+    }
+
+    const closeOptions = () => {
+        options.hidden = true;
+        search.setAttribute('aria-expanded', 'false');
+        updatePersonDropdownContainer();
+    };
+
+    const choosePerson = ({ id, label }) => {
+        select.value = id;
+        search.value = label;
+        closeOptions();
+    };
+
+    const renderOptions = () => {
+        const query = search.value.trim().toLocaleLowerCase();
+        const matches = people.filter(({ label }) => label.toLocaleLowerCase().includes(query));
+        options.innerHTML = '';
+
+        if (!matches.length) {
+            const emptyMessage = document.createElement('div');
+            emptyMessage.className = 'person-options-empty';
+            emptyMessage.textContent = '沒有符合的人員';
+            options.appendChild(emptyMessage);
+        } else {
+            let lastGender = null;
+            matches.forEach(candidate => {
+                if (lastGender && candidate.gender !== lastGender) {
+                    const divider = document.createElement('div');
+                    divider.className = 'person-option-divider';
+                    divider.setAttribute('aria-hidden', 'true');
+                    divider.textContent = '------------------------------------';
+                    options.appendChild(divider);
+                }
+
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.className = 'person-option';
+                option.setAttribute('role', 'option');
+                option.textContent = candidate.label;
+                option.addEventListener('mousedown', event => event.preventDefault());
+                option.addEventListener('click', () => choosePerson(candidate));
+                options.appendChild(option);
+                lastGender = candidate.gender;
+            });
+        }
+
+        options.hidden = false;
+        search.setAttribute('aria-expanded', 'true');
+        updatePersonDropdownContainer();
+        return matches;
+    };
+
+    search.addEventListener('focus', () => {
+        if (select.value) search.select();
+        renderOptions();
+    });
+    search.addEventListener('input', () => {
+        select.value = '';
+        renderOptions();
+    });
+    search.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            const matches = renderOptions();
+            if (matches.length) choosePerson(matches[0]);
+        } else if (event.key === 'Escape') {
+            closeOptions();
+        }
+    });
+    search.addEventListener('blur', () => {
+        window.setTimeout(() => {
+            if (!row.contains(document.activeElement)) closeOptions();
+        }, 0);
+    });
+
     input.value = note;
     container.appendChild(clone);
+    updatePersonDropdownContainer();
 };
 
 window.addAllMobile = function() {
@@ -607,7 +706,6 @@ window.editJob = function(jobId) {
 
     const applyToIdleCheckbox = document.getElementById('apply_to_idle_checkbox');
     applyToIdleCheckbox.checked = job.isIdleJob;
-    togglePersonnelInputs(job.isIdleJob);
 
     const container = document.getElementById('person_rows_container');
     container.innerHTML = '';
@@ -622,6 +720,7 @@ window.editJob = function(jobId) {
     } else {
         addPersonRow(); // Add one disabled row just for visuals
     }
+    togglePersonnelInputs(job.isIdleJob);
 
     const confirmButton = document.getElementById('confirm_job_button');
     confirmButton.innerText = '確認修改'; // 編輯模式下統一顯示「確認修改」

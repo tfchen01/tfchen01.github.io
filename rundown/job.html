@@ -63,7 +63,7 @@
                         <label for="apply_to_idle_checkbox" style="white-space: nowrap;">套用到空閒人員</label>
                     </div>
                 </div>
-                <div id="person_rows_container" style="max-height: 200px; overflow-y: auto;"></div>
+                <div id="person_rows_container" style="max-height: 200px;"></div>
                 <button class="btn-action btn-add-person" onclick="addPersonRow()">+ 新增人員</button>
                 <button class="btn-action btn-add-all-mobile" onclick="addAllMobile()">++ 添加全體機動組</button>
                 <button class="btn-action btn-add-teamrelated" onclick="addTeamRelated()">++ 添加各隊機動組</button>
@@ -86,7 +86,11 @@
 
     <template id="person-row-template">
         <div class="person-row">
-            <select class="input-name" style="flex-grow: 1;"></select>
+            <div class="person-picker">
+                <input type="text" class="person-search" placeholder="請選擇人員" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false">
+                <div class="person-options" role="listbox" hidden></div>
+                <select class="input-name" aria-hidden="true" tabindex="-1" hidden></select>
+            </div>
             <input type="text" class="input-note" style="width: 120px; margin-left: 5px;">
             <button class="btn-icon delete-row" onclick="this.parentElement.remove()">✕</button>
         </div>
