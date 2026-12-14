@@ -36,6 +36,29 @@ let dragging_id = null;
 ======================================================================== */
 function save_data() { 
     localStorage.setItem('people_data', JSON.stringify(people_list)); 
+    sync_room_assignments();
+}
+function sync_room_assignments() {
+    const data = localStorage.getItem('room_assignments');
+    if (!data) return;
+
+    const assignments = JSON.parse(data);
+    let changed = false;
+    [0, 1].forEach(day => {
+        const dayAssignments = assignments[day] || {};
+        Object.keys(dayAssignments).forEach(personId => {
+            const person = people_list.find(p => String(p.id) === personId);
+            if (!person || !person[`stay_d${day}_`]) {
+                delete dayAssignments[personId];
+                changed = true;
+            }
+        });
+        assignments[day] = dayAssignments;
+    });
+
+    if (changed) {
+        localStorage.setItem('room_assignments', JSON.stringify(assignments));
+    }
 }
 function load_data() {
     const data = localStorage.getItem('people_data');

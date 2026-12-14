@@ -1,7 +1,7 @@
 // 全域變數：房間設定
 const ROOM_CONFIG = {
-    "乾": { "301": 5 },
-    "坤": { "201": 2, "202": 3 }
+    "乾": { "301": 2, "302": 2, "303": 3, "304": 9, "3F 地舖": Infinity },
+    "坤": { "201": 3, "202": 2, "203": 2, "204": 5, "2F 地舖": Infinity }
 };
 
 let allPeople = [];
@@ -27,6 +27,17 @@ function loadData() {
         // 初始化 roomAssignments
         roomAssignments = { 0: {}, 1: {} };
     }
+
+    for (const day of [0, 1]) {
+        roomAssignments[day] = roomAssignments[day] || {};
+        Object.keys(roomAssignments[day]).forEach(personId => {
+            const person = allPeople.find(p => String(p.id) === personId);
+            if (!person || !person[`stay_d${day}_`]) {
+                delete roomAssignments[day][personId];
+            }
+        });
+    }
+    saveData();
 }
 
 function saveData() {
@@ -65,7 +76,8 @@ function renderPage() {
             roomBox.ondrop = dropToRoom;
             
             const capacity = ROOM_CONFIG[gender][roomId];
-            roomBox.innerHTML = `<div class="room-box-header">${roomId} (0 / ${capacity})</div>`;
+            const capacityLabel = Number.isFinite(capacity) ? ` / ${capacity})` : '';
+            roomBox.innerHTML = `<div class="room-box-header">${roomId} (0${capacityLabel})</div>`;
             roomsContainer.appendChild(roomBox);
         }
     }
@@ -172,7 +184,8 @@ function updateRoomCounts() {
         const gender = roomBox.dataset.gender;
         const capacity = ROOM_CONFIG[gender][roomId];
         const header = roomBox.querySelector('.room-box-header');
-        header.innerText = `${roomId} (${count} / ${capacity})`;
+        const capacityLabel = Number.isFinite(capacity) ? ` / ${capacity})` : '';
+        header.innerText = `${roomId} (${count}${capacityLabel})`;
         header.style.color = count > capacity ? '#e74a3b' : '#5a5c69';
     });
 }
@@ -188,9 +201,12 @@ function checkWarnings() {
         const dayStr = day === 0 ? '週五' : '週六';
         const roomOccupancy = {}; // { roomId: count }
 
-        // 從 roomAssignments 數據計算當天各房間人數
-        Object.values(roomAssignments[day]).forEach(roomId => {
-            if (roomId) roomOccupancy[roomId] = (roomOccupancy[roomId] || 0) + 1;
+        // 只計算當天仍勾選住宿的人員，忽略過期的房間分配
+        allPeople.forEach(person => {
+            const roomId = roomAssignments[day][person.id];
+            if (person[`stay_d${day}_`] && roomId) {
+                roomOccupancy[roomId] = (roomOccupancy[roomId] || 0) + 1;
+            }
         });
 
         for (const gender of ['乾', '坤']) {
