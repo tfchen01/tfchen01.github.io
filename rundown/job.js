@@ -741,6 +741,10 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('apply_to_idle_checkbox').addEventListener('change', (event) => {
         togglePersonnelInputs(event.target.checked); // 應用禁用狀態
     });
+
+    document.getElementById('busy-stats-mobile-only').addEventListener('change', () => {
+        window.showBusyStats();
+    });
 });
 
 window.changeZoom = function(delta) {
@@ -758,51 +762,54 @@ window.showBusyStats = function() {
     const statsRangeStart = 7.0; // 第一天 07:00
     const statsRangeEnd = 42.0;  // 第二天 18:00 (24 + 18)
     const totalDuration = statsRangeEnd - statsRangeStart;
+    const mobileOnly = document.getElementById('busy-stats-mobile-only').checked;
 
-    const stats = sortedPeople.map(person => {
-        const personId = String(person.id);
-        const intervals = [];
+    const stats = sortedPeople
+        .filter(person => !mobileOnly || person.group_ === '機動')
+        .map(person => {
+            const personId = String(person.id);
+            const intervals = [];
 
-        allJobs.forEach(job => {
-            // 只計算非空閒人員工作 (Real Jobs)
-            if (!job.isIdleJob && job.personnel.some(p => String(p.id) === personId)) {
-                const overlapStart = Math.max(job.start, statsRangeStart);
-                const overlapEnd = Math.min(job.end, statsRangeEnd);
-                if (overlapStart < overlapEnd) {
-                    intervals.push([overlapStart, overlapEnd]);
+            allJobs.forEach(job => {
+                // 只計算非空閒人員工作 (Real Jobs)
+                if (!job.isIdleJob && job.personnel.some(p => String(p.id) === personId)) {
+                    const overlapStart = Math.max(job.start, statsRangeStart);
+                    const overlapEnd = Math.min(job.end, statsRangeEnd);
+                    if (overlapStart < overlapEnd) {
+                        intervals.push([overlapStart, overlapEnd]);
+                    }
                 }
+            });
+
+            let busyHours = 0;
+            if (intervals.length > 0) {
+                // 1. 依開始時間排序
+                intervals.sort((a, b) => a[0] - b[0]);
+                
+                // 2. 合併重疊區間
+                const merged = [intervals[0]];
+                for (let i = 1; i < intervals.length; i++) {
+                    const last = merged[merged.length - 1];
+                    if (intervals[i][0] <= last[1]) {
+                        // 有重疊，更新結束時間
+                        last[1] = Math.max(last[1], intervals[i][1]);
+                    } else {
+                        // 無重疊，新增區間
+                        merged.push(intervals[i]);
+                    }
+                }
+                // 3. 計算合併後的不重疊總時數
+                busyHours = merged.reduce((sum, inv) => sum + (inv[1] - inv[0]), 0);
             }
+
+            const percentage = (busyHours / totalDuration) * 100;
+            return {
+                name: person.name_,
+                team: person.team_,
+                gender: person.gender_,
+                percentage: percentage
+            };
         });
-
-        let busyHours = 0;
-        if (intervals.length > 0) {
-            // 1. 依開始時間排序
-            intervals.sort((a, b) => a[0] - b[0]);
-            
-            // 2. 合併重疊區間
-            const merged = [intervals[0]];
-            for (let i = 1; i < intervals.length; i++) {
-                const last = merged[merged.length - 1];
-                if (intervals[i][0] <= last[1]) {
-                    // 有重疊，更新結束時間
-                    last[1] = Math.max(last[1], intervals[i][1]);
-                } else {
-                    // 無重疊，新增區間
-                    merged.push(intervals[i]);
-                }
-            }
-            // 3. 計算合併後的不重疊總時數
-            busyHours = merged.reduce((sum, inv) => sum + (inv[1] - inv[0]), 0);
-        }
-
-        const percentage = (busyHours / totalDuration) * 100;
-        return {
-            name: person.name_,
-            team: person.team_,
-            gender: person.gender_,
-            percentage: percentage
-        };
-    });
 
     // 排序：低到高
     stats.sort((a, b) => a.percentage - b.percentage);

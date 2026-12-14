@@ -115,7 +115,13 @@
         <div class="modal-content" onclick="event.stopPropagation()">
             <div class="modal-header">
                 <div>
-                    <h3 style="margin:0;">人員忙碌度統計</h3>
+                    <div class="busy-stats-title-row">
+                        <h3 style="margin:0;">人員忙碌度統計</h3>
+                        <label class="busy-stats-filter">
+                            <input type="checkbox" id="busy-stats-mobile-only">
+                            僅顯示機動組
+                        </label>
+                    </div>
                     <p style="font-size: 0.85em; color: #666; margin: 4px 0 0 0;">計算基準：第一天 07:00 - 第二天 18:00 (共 35 小時)</p>
                 </div>
                 <button class="close-modal" onclick="closeBusyStats()">✕</button>

@@ -264,6 +264,19 @@ input, select, textarea { padding: 10px; border: 1px solid #ddd; border-radius: 
     border-bottom: 1px solid #eee;
     padding-bottom: 10px;
 }
+.busy-stats-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.busy-stats-filter {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    font-size: 0.85em;
+    cursor: pointer;
+}
 .close-modal {
     background: none;
     border: none;
