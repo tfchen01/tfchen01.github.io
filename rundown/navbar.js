@@ -1,4 +1,4 @@
-const localStorage_keys = ['people_data', 'jobs_data', 'events_data', 'room_assignments'];
+const localStorage_keys = ['events_data', 'people_data', 'room_assignments', 'jobs_data'];
 
 document.addEventListener("DOMContentLoaded", () => {
     const navHTML = `
@@ -27,6 +27,10 @@ document.addEventListener("DOMContentLoaded", () => {
             .btn_cancel:hover { background: #ddd; }
             .btn_confirm { background: #4e73df; color: white; }
             .btn_confirm:hover { background: #2e59d9; }
+            .btn_danger { background: #dc3545; color: white; }
+            .btn_danger:hover { background: #bb2d3b; }
+            .nav_delete { background: #dc3545; }
+            .nav_delete:hover { background: #bb2d3b; }
         </style>
         <nav id="nav_banner">
             <a id="nav_event"  class="nav_item" href="event.html" > 總流程   </a>
@@ -39,6 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <a id="nav_savecsv" class="nav_item" onclick="saveCsvData()"   title="輸出表格 (Excel可讀)"> 輸出CSV </a>
             <a id="nav_export"  class="nav_item" onclick="exportAllData()" title="匯出所有資料 (電腦閱讀格式，存檔備份用)"> 匯出 </a>
             <a id="nav_import"  class="nav_item" onclick="importAllData()" title="匯入先前資料"> 匯入 </a>
+            <a id="nav_delete"  class="nav_item nav_delete" onclick="openDeleteModal()" title="刪除所選資料"> 刪除 </a>
         </nav>
         <div id="export_modal" class="modal_overlay" style="display:none;" onclick="if(event.target===this) closeExportModal()">
             <div class="modal_content">
@@ -46,8 +51,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div class="export_options">
                     <label><input type="checkbox" id="export_events" checked> 總流程</label>
                     <label><input type="checkbox" id="export_people" checked> 人員管理</label>
-                    <label><input type="checkbox" id="export_jobs" checked> 工作安排</label>
                     <label><input type="checkbox" id="export_room" checked> 房間分配</label>
+                    <label><input type="checkbox" id="export_jobs" checked> 工作安排</label>
                 </div>
                 <div class="export_filename">
                     <label>檔案名稱</label>
@@ -59,6 +64,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div class="modal_actions">
                     <button class="btn_cancel" onclick="closeExportModal()">取消</button>
                     <button class="btn_confirm" onclick="executeExport()">確認匯出</button>
+                </div>
+            </div>
+        </div>
+        <div id="delete_modal" class="modal_overlay" style="display:none;" onclick="if(event.target===this) closeDeleteModal()">
+            <div class="modal_content">
+                <h3>刪除資料</h3>
+                <p>刪除前會先自動匯出一份包含所有資料的完整備份。</p>
+                <div class="export_options">
+                    <label><input type="checkbox" id="delete_events"> 總流程</label>
+                    <label><input type="checkbox" id="delete_people"> 人員管理</label>
+                    <label><input type="checkbox" id="delete_room"> 房間分配</label>
+                    <label><input type="checkbox" id="delete_jobs"> 工作安排</label>
+                </div>
+                <div class="modal_actions">
+                    <button class="btn_cancel" onclick="closeDeleteModal()">取消</button>
+                    <button class="btn_danger" onclick="executeDelete()">確認刪除</button>
                 </div>
             </div>
         </div>`;
@@ -89,7 +110,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 監聽匯出選項變化，即時更新檔名
-    ['export_events', 'export_people', 'export_jobs', 'export_room'].forEach(id => {
+    ['export_events', 'export_people', 'export_room', 'export_jobs'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('change', updateExportFilename);
     });
@@ -105,8 +126,8 @@ document.addEventListener("DOMContentLoaded", () => {
         let contentTags = "";
         if (document.getElementById('export_events').checked) contentTags += "_流程";
         if (document.getElementById('export_people').checked) contentTags += "_人員";
-        if (document.getElementById('export_jobs').checked) contentTags += "_工作";
         if (document.getElementById('export_room').checked) contentTags += "_房間";
+        if (document.getElementById('export_jobs').checked) contentTags += "_工作";
         
         const input = document.getElementById('export_filename_input');
         if (input) input.value = `${timestamp}${contentTags}`;
@@ -126,35 +147,21 @@ document.addEventListener("DOMContentLoaded", () => {
         if (modal) modal.style.display = 'none';
     };
 
-    window.executeExport = function() {
+    function downloadJsonData(keys, filename) {
         const dataToExport = {};
-        const keysMap = {
-            'export_events': 'events_data',
-            'export_people': 'people_data',
-            'export_jobs': 'jobs_data',
-            'export_room': 'room_assignments'
-        };
-
-        let hasSelection = false;
-        Object.keys(keysMap).forEach(id => {
-            if (document.getElementById(id).checked) {
-                hasSelection = true;
-                const key = keysMap[id];
-                const item = localStorage.getItem(key);
-                if (item) {
-                    try {
-                        dataToExport[key] = JSON.parse(item);
-                    } catch (e) {
-                        dataToExport[key] = item;
-                        console.warn(`無法將 localStorage 項目 "${key}" 解析為 JSON。`);
-                    }
+        keys.forEach(key => {
+            const item = localStorage.getItem(key);
+            if (item !== null) {
+                try {
+                    dataToExport[key] = JSON.parse(item);
+                } catch (e) {
+                    dataToExport[key] = item;
+                    console.warn(`無法將 localStorage 項目 "${key}" 解析為 JSON。`);
                 }
             }
         });
 
-        const filename = document.getElementById('export_filename_input').value || 'export_data';
         const jsonString = JSON.stringify(dataToExport, null, 2);
-        
         const blob = new Blob([jsonString], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -164,7 +171,66 @@ document.addEventListener("DOMContentLoaded", () => {
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+    }
+
+    window.executeExport = function() {
+        const keysMap = {
+            'export_events': 'events_data',
+            'export_people': 'people_data',
+            'export_room': 'room_assignments',
+            'export_jobs': 'jobs_data'
+        };
+        const selectedKeys = Object.keys(keysMap)
+            .filter(id => document.getElementById(id).checked)
+            .map(id => keysMap[id]);
+
+        const filename = document.getElementById('export_filename_input').value || 'export_data';
+        downloadJsonData(selectedKeys, filename);
         closeExportModal();
+    };
+
+    window.openDeleteModal = function() {
+        const modal = document.getElementById('delete_modal');
+        if (modal) modal.style.display = 'flex';
+    };
+
+    window.closeDeleteModal = function() {
+        const modal = document.getElementById('delete_modal');
+        if (modal) modal.style.display = 'none';
+    };
+
+    window.executeDelete = function() {
+        const keysMap = {
+            'delete_events': 'events_data',
+            'delete_people': 'people_data',
+            'delete_room': 'room_assignments',
+            'delete_jobs': 'jobs_data'
+        };
+        const selectedKeys = Object.keys(keysMap)
+            .filter(id => document.getElementById(id).checked)
+            .map(id => keysMap[id]);
+
+        if (selectedKeys.length === 0) {
+            alert('請至少選擇一項要刪除的資料。');
+            return;
+        }
+
+        try {
+            const now = new Date();
+            const timestamp = now.getFullYear() +
+                String(now.getMonth() + 1).padStart(2, '0') +
+                String(now.getDate()).padStart(2, '0') + "_" +
+                String(now.getHours()).padStart(2, '0') +
+                String(now.getMinutes()).padStart(2, '0');
+            downloadJsonData(localStorage_keys, `完整備份_${timestamp}`);
+            selectedKeys.forEach(key => localStorage.removeItem(key));
+            closeDeleteModal();
+            alert('已刪除所選資料。頁面將重新載入。');
+            location.reload();
+        } catch (e) {
+            console.error('刪除資料前匯出備份失敗:', e);
+            alert('完整備份匯出失敗，未刪除任何資料。');
+        }
     };
 
     // 匯入資料功能
