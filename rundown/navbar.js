@@ -186,8 +186,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 localStorage_keys.forEach(key => {
                     if (importedData[key] !== undefined) {
                         localStorage.setItem(key, JSON.stringify(importedData[key]));
-                    } else {
-                        localStorage.removeItem(key);
                     }
                 });
 
