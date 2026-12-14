@@ -127,34 +127,135 @@ function render_list() {
     if (!container) return;
     container.innerHTML = '';
 
-    // 依照開始時間自動排序
+    // 依照開始時間排序，並依開始日分組
     const sortedEvents = [...events_list].sort((a, b) => a.getStartTimeValue() - b.getStartTimeValue());
 
-    sortedEvents.forEach(ev => {
-        const item = document.createElement('div');
-        item.className = `person_item ${editing_id === ev.id ? 'selected' : ''}`;
-        
-        const sDayStr = `第${['', '一', '二'][ev.sDay]}天`;
-        const eDayStr = (ev.eDay == ev.sDay) ? '' : `第${['', '一', '二'][ev.eDay]}天`;
-        const timeStr = `${sDayStr} ${String(ev.sHour).padStart(2, '0')}:${String(ev.sMin).padStart(2, '0')} - ${eDayStr} ${String(ev.eHour).padStart(2, '0')}:${String(ev.eMin).padStart(2, '0')} ( ${ev.getDuration()} 分鐘 )`;
-        
-        const locationPart = ev.location ? `地點：${ev.location}` : '';
-        const picPart = ev.pic ? `負責人：${ev.pic}` : '';
-        const combinedNote = [locationPart, picPart].filter(Boolean).join(' | ');
+    [1, 2].forEach(day => {
+        const dayEvents = sortedEvents.filter(ev => ev.sDay === day);
+        const dayGroup = document.createElement('div');
+        dayGroup.className = 'day_group';
+        dayGroup.innerHTML = `<div class="day_title">${day === 1 ? '第一天' : '第二天'}</div>`;
 
-        item.innerHTML = `
-            <div class="person_content">
-                <div class="person_main"><b>${ev.name}</b> | ${timeStr}</div>
-                ${combinedNote ? `<div class="person_note">${combinedNote}</div>` : ''}
-                ${ev.soundNotes ? `<div class="person_note">音控：${ev.soundNotes}</div>` : ''}
-            </div>
-        `;
-        
-        item.onclick = (e) => {
-            e.stopPropagation();
-            start_edit(ev);
-        };
-        container.appendChild(item);
+        dayEvents.forEach(ev => {
+            const item = document.createElement('div');
+            item.className = `person_item ${editing_id === ev.id ? 'selected' : ''}`;
+            
+            const sDayStr = `第${['', '一', '二'][ev.sDay]}天`;
+            const eDayStr = (ev.eDay == ev.sDay) ? '' : `第${['', '一', '二'][ev.eDay]}天`;
+            const timeStr = `${sDayStr} ${String(ev.sHour).padStart(2, '0')}:${String(ev.sMin).padStart(2, '0')} - ${eDayStr} ${String(ev.eHour).padStart(2, '0')}:${String(ev.eMin).padStart(2, '0')} ( ${ev.getDuration()} 分鐘 )`;
+            
+            const locationPart = ev.location ? `地點：${ev.location}` : '';
+            const picPart = ev.pic ? `負責人：${ev.pic}` : '';
+            const combinedNote = [locationPart, picPart].filter(Boolean).join(' | ');
+
+            item.innerHTML = `
+                <div class="person_content">
+                    <div class="person_main"><b>${ev.name}</b> | ${timeStr}</div>
+                    ${combinedNote ? `<div class="person_note">${combinedNote}</div>` : ''}
+                    ${ev.soundNotes ? `<div class="person_note">音控：${ev.soundNotes}</div>` : ''}
+                </div>
+            `;
+            
+            item.onclick = (e) => {
+                e.stopPropagation();
+                start_edit(ev);
+            };
+            dayGroup.appendChild(item);
+        });
+
+        container.appendChild(dayGroup);
+    });
+
+    render_overlap_warnings();
+}
+
+function format_overlap_time(totalMinutes, isEnd) {
+    let day = Math.floor(totalMinutes / 1440) + 1;
+    let minuteOfDay = totalMinutes % 1440;
+    if (isEnd && minuteOfDay === 0 && totalMinutes > 0) {
+        day -= 1;
+        minuteOfDay = 1440;
+    }
+
+    const dayName = day === 1 ? '第一天' : day === 2 ? '第二天' : `第${day}天`;
+    const hour = Math.floor(minuteOfDay / 60);
+    const minute = minuteOfDay % 60;
+    return { day, dayName, time: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}` };
+}
+
+function render_overlap_warnings() {
+    const container = document.getElementById('overlap_warnings');
+    if (!container) return;
+    container.innerHTML = '';
+
+    const overlaps = [];
+    for (let i = 0; i < events_list.length; i++) {
+        const eventA = events_list[i];
+        const startA = eventA.getStartTimeValue();
+        const endA = startA + eventA.getDuration();
+
+        for (let j = i + 1; j < events_list.length; j++) {
+            const eventB = events_list[j];
+            const startB = eventB.getStartTimeValue();
+            const endB = startB + eventB.getDuration();
+            const overlapStart = Math.max(startA, startB);
+            const overlapEnd = Math.min(endA, endB);
+
+            if (overlapStart < overlapEnd) overlaps.push([overlapStart, overlapEnd]);
+        }
+    }
+
+    overlaps.sort((a, b) => a[0] - b[0]);
+    const mergedOverlaps = [];
+    overlaps.forEach(([start, end]) => {
+        const lastOverlap = mergedOverlaps[mergedOverlaps.length - 1];
+        if (lastOverlap && start <= lastOverlap[1]) {
+            lastOverlap[1] = Math.max(lastOverlap[1], end);
+        } else {
+            mergedOverlaps.push([start, end]);
+        }
+    });
+
+    const scheduleIntervals = events_list
+        .map(event => ({
+            start: event.getStartTimeValue(),
+            end: event.getStartTimeValue() + event.getDuration(),
+            startDay: event.sDay,
+            endDay: event.eDay
+        }))
+        .sort((a, b) => a.start - b.start);
+    const gapRanges = [];
+    let coveredUntil = null;
+    let coveredUntilDay = null;
+    scheduleIntervals.forEach(({ start, end, startDay, endDay }) => {
+        if (coveredUntil !== null && start > coveredUntil) {
+            if (!(coveredUntilDay === 1 && startDay === 2)) {
+                gapRanges.push([coveredUntil, start]);
+            }
+            coveredUntil = end;
+            coveredUntilDay = endDay;
+        } else if (coveredUntil === null || end > coveredUntil) {
+            coveredUntil = end;
+            coveredUntilDay = endDay;
+        } else if (end === coveredUntil) {
+            coveredUntilDay = Math.max(coveredUntilDay, endDay);
+        }
+    });
+
+    const warnings = [
+        ...mergedOverlaps.map(([start, end]) => ({ start, end, type: 'overlap' })),
+        ...gapRanges.map(([start, end]) => ({ start, end, type: 'gap' }))
+    ].sort((a, b) => a.start - b.start);
+
+    container.hidden = warnings.length === 0;
+    warnings.forEach(({ start, end, type }) => {
+        const startTime = format_overlap_time(start, false);
+        const endTime = format_overlap_time(end, true);
+        const endLabel = startTime.day === endTime.day ? endTime.time : `${endTime.dayName} ${endTime.time}`;
+        const warning = document.createElement('div');
+        warning.className = 'warning-msg red';
+        warning.textContent = `警告：${startTime.dayName} ${startTime.time}-${endLabel} 有${type === 'overlap' ? '重疊事件' : '空白時段'}`;
+        container.appendChild(warning);
     });
 }
 

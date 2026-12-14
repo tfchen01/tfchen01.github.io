@@ -24,6 +24,12 @@
     overflow-y: auto; 
 }
 
+/* 按開始日分組 */
+.day_group { margin-bottom: 20px; border-radius: 8px; padding: 10px; background-color: #f4f7fb; border: 1px solid #dbe5f1; }
+.day_title { font-size: 1.2em; font-weight: bold; margin-bottom: 10px; border-bottom: 2px solid rgba(0,0,0,0.1); }
+.warning-area { min-height: 40px; padding: 0 0 10px; }
+.warning-msg.red { color: #e74a3b; }
+
 /* 列表項目樣式 */
 .person_item {
     display: flex;
