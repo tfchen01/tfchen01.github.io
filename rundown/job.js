@@ -2,6 +2,101 @@ const startHour = 6.5;
 const endHour = 24 + 18.5;
 
 const availableColors = ['#ff1500', '#ff7300', '#1cc88a', '#36b9cc', '#4e73df',  '#6f42c1']; // 定義可選顏色陣列
+const jobPresets = [
+    ['協助報到', 2, '若有調整小隊，報到人員需清楚說明；班員要量體溫'],
+    ['引導放置行李', 2, ''],
+    ['1F 執禮、排拜墊', 0, ''],
+    ['引導人員', 2, '1F 佛殿內到 1F 小門（問班員是否會參駕）／1F 小門到電梯／4F 電梯口'],
+    ['1F 招待', 2, '引導簽名、給貼紙／引導參駕／噴酒精／引導坐電梯上 4F'],
+    ['4F 電梯引導家長', 2, '提供小隊名單；注意電梯一次不要超過 10 人搭乘'],
+    ['1F 放音響播音樂', 2, '4 首循環'],
+    ['3F 會議室（課本部）集合', 3, ''],
+    ['確認實到人數、留宿人數', 2, '分乾坤統計，10 點前回報給操持、香積組'],
+    ['統計班員及各組人數', 2, '寫在白版上'],
+    ['確認班員行李都從 4F 移到指定位置', 2, ''],
+    ['獻供', 0, '獻供人員 X:X 集合'],
+    ['傳椅子', 2, '上課隊形，椅子往後一點排'],
+    ['排椅子', 2, '上課隊形'],
+    ['收椅子', 2, ''],
+    ['把 3F 的椅子搬到 4F', 2, ''],
+    ['搬講桌恭請點傳師慈悲', 2, ''],
+    ['跳營歌', 2, '攝影人員多拍幾張；營歌全程錄影'],
+    ['點傳師桌放右後方', 2, ''],
+    ['續香', 0, '1F、2F、3F 各一柱香'],
+    ['準備寢具', 3, '錫箔墊、睡袋、棉被；不要用方枕頭'],
+    ['帶上廁所', 2, ''],
+    ['準備早餐', 4, '回報早餐備好時間'],
+    ['準備午餐', 4, '準備小湯匙 20 支、白飯用大碗公，讓小隊自己打飯'],
+    ['準備晚餐', 4, '小湯匙 20 支'],
+    ['確認開飯時間，回報操持', 4, ''],
+    ['準備 1F 音響', 4, ''],
+    ['拍輔導組大合照', 2, ''],
+    ['講師小幫手', 2, ''],
+    ['引導小隊睡覺位置', 2, ''],
+    ['收寢具', 3, ''],
+    ['準備海報、紙張到各隊練習地點', 2, ''],
+    ['注意點心進度', 4, ''],
+    ['籤筒、發評分表給評審', 2, ''],
+    ['準備評審桌', 2, '長小白桌 x2、靠背木椅 x6、點傳師看狀況'],
+    ['拿隊呼海報', 2, ''],
+    ['點心搬到 4F', 4, '各小隊點心 + 10 位前賢'],
+    ['體驗課一協助人員 X:X 課本部集合', 2, ''],
+    ['準備體驗課一', 2, ''],
+    ['協助體驗課一', 2, ''],
+    ['備抹布', 4, ''],
+    ['收各隊點心', 4, ''],
+    ['搬行李到 2F/3F 走廊', 2, ''],
+    ['確認熱水器', 2, ''],
+    ['準備洗澡用品', 2, '置衣桶、椅子、水桶、水瓢、肥皂籃、掛勾、浴室門外標示'],
+    ['協助洗澡', 2, '傳令／確認廁所外走廊窗戶是否關起來；顧浴室需換拖鞋；同學進去洗澡前，確認水桶裡有熱水；洗澡完幫忙清潔浴室，及檢查物品是否遺漏'],
+    ['早香執禮', 0, ''],
+    ['晚香執禮', 0, ''],
+    ['謝恩執禮', 0, '穿制服'],
+    ['排拜墊', 0, '11 排面 x6 排'],
+    ['提醒住壇前賢幫忙燒 1F/2F 早／晚香', 0, ''],
+    ['洗澡後搬行李', 2, '乾道搬到 3F 佛殿後，坤道搬到感恩堂'],
+    ['一開始協助夾餐；每人輪流顧熱湯 5 分鐘', 4, ''],
+    ['洗供杯', 0, ''],
+    ['叩完頭收寢具及行李', 3, ''],
+    ['盥洗位置備熱水', 2, '桶子上註明熱水'],
+    ['幫小隊水壺補加熱開水', 2, ''],
+    ['播起床音樂', 2, '2F／3F'],
+    ['集中寢具', 3, ''],
+    ['頒獎', 2, ''],
+    ['送早餐到 4F', 4, '包含音控、4F 幫忙的夥伴、4F 前賢'],
+    ['早餐送到各小隊', 4, ''],
+    ['準備抹布', 4, ''],
+    ['提醒活動組到 1F 吃早餐', 4, ''],
+    ['備椅子', 2, '共 9 疊'],
+    ['整理寢具', 3, ''],
+    ['貼地線', 2, ''],
+    ['搬椅子到 3F', 2, ''],
+    ['發各隊點心在各隊小隊袋', 4, ''],
+    ['準備支援大地遊戲', 5, '舊棟 3F 會議室找 XXX'],
+    ['支援大地遊戲先用餐', 5, ''],
+    ['支援大地遊戲', 5, ''],
+    ['策劃組討論獎項分配，收評分表', 2, ''],
+    ['4F 備高低台階、藍色椅凳 x40、木頭椅 x13、基金會布條', 2, ''],
+    ['畫拍照位置圖', 2, ''],
+    ['指揮小隊上台階', 2, ''],
+    ['拍照負責人', 2, ''],
+    ['前／後排兩側拉基金會布條', 2, ''],
+    ['禮物箱修復、分禮物', 2, ''],
+    ['準備便當名條', 2, ''],
+    ['場地復原內容及人員安排寫在白板', 2, ''],
+    ['排藍色椅凳給家長坐', 2, '乾坤各直 3 橫 5'],
+    ['巡視廁所、垃圾打包（所有樓層）', 2, ''],
+    ['禮物放 4F 茶水間', 2, '心聲迴響前準備好'],
+    ['回顧影片 X:X 前給操持看', 2, '可照片影片穿插，時間勿超過 10 分鐘'],
+    ['頒獎人員彩排', 2, '備端盤和紅布'],
+    ['拿空禮物的人給前賢頒獎', 2, ''],
+    ['備便當、水果餅乾', 2, '到 3F 長廊放禮物袋裡面，禮物袋好了再拿去 4F'],
+    ['班員行李移到 2F/3F 長廊', 2, ''],
+    ['收名牌', 2, '活動組+課務組'],
+    ['收小隊牌 x9、輔導臂章 x18', 2, ''],
+    ['收小隊袋 x9', 2, '清點後收回課本部'],
+    ['場地復原', 2, '']
+];
 const REGULAR_JOB_OPACITY = 0.7; // 一般工作的透明度
 const IDLE_JOB_OPACITY = 0.35;    // 空閒人員工作的透明度
 let selectedJobColor = availableColors[2]; // 當前選中的工作顏色，預設為第3個
@@ -823,6 +918,9 @@ function renderColorPicker() {
         const colorCircle = document.createElement('div');
         colorCircle.className = 'color-circle';
         colorCircle.style.backgroundColor = color;
+        const colorIndex = availableColors.indexOf(color);
+        colorCircle.title = ['壇務', '', '一般事務', '寢具', '用餐', '支援'][colorIndex];
+        colorCircle.setAttribute('aria-label', colorCircle.title);
         if (color === selectedJobColor) {
             colorCircle.classList.add('selected');
         }
@@ -834,8 +932,80 @@ function renderColorPicker() {
     });
 }
 
+function renderJobNameOptions() {
+    const input = document.getElementById('new_job_name');
+    const options = document.getElementById('job_name_options');
+    if (!input || !options) return;
+
+    const query = input.value.toLocaleLowerCase().replace(/\s/g, '');
+    const matches = jobPresets.filter(([name]) =>
+        name.toLocaleLowerCase().replace(/\s/g, '').includes(query)
+    );
+
+    options.innerHTML = '';
+    if (matches.length === 0) {
+        const emptyMessage = document.createElement('div');
+        emptyMessage.className = 'job-name-options-empty';
+        emptyMessage.textContent = '沒有符合的預設工作，可直接使用自訂名稱';
+        options.appendChild(emptyMessage);
+    } else {
+        matches.forEach(([name, colorIndex, note]) => {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'job-name-option';
+            option.setAttribute('role', 'option');
+
+            const title = document.createElement('span');
+            title.textContent = name;
+            option.appendChild(title);
+            if (note) {
+                const noteText = document.createElement('span');
+                noteText.className = 'job-name-option-note';
+                noteText.textContent = note;
+                option.appendChild(noteText);
+            }
+
+            option.addEventListener('mousedown', event => event.preventDefault());
+            option.addEventListener('click', () => {
+                input.value = name;
+                selectedJobColor = availableColors[colorIndex];
+                document.getElementById('job_common_note').value = note;
+                renderColorPicker();
+                options.hidden = true;
+                input.setAttribute('aria-expanded', 'false');
+            });
+            options.appendChild(option);
+        });
+    }
+
+    options.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     renderGanttChart();
+
+    const jobNameInput = document.getElementById('new_job_name');
+    const jobNameOptions = document.getElementById('job_name_options');
+    jobNameInput.addEventListener('focus', renderJobNameOptions);
+    jobNameInput.addEventListener('input', renderJobNameOptions);
+    jobNameInput.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            jobNameOptions.hidden = true;
+            jobNameInput.setAttribute('aria-expanded', 'false');
+        } else if (event.key === 'ArrowDown' && !jobNameOptions.hidden) {
+            const firstOption = jobNameOptions.querySelector('.job-name-option');
+            if (firstOption) {
+                event.preventDefault();
+                firstOption.focus();
+            }
+        }
+    });
+    jobNameInput.addEventListener('blur', event => {
+        if (jobNameOptions.contains(event.relatedTarget)) return;
+        jobNameOptions.hidden = true;
+        jobNameInput.setAttribute('aria-expanded', 'false');
+    });
     
     document.getElementById('apply_to_idle_checkbox').addEventListener('change', (event) => {
         togglePersonnelInputs(event.target.checked); // 應用禁用狀態

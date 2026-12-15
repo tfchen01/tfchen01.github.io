@@ -18,7 +18,13 @@
         <div id="job-editor-view" class="job-editor" onclick="event.stopPropagation()">
             <div class="editor-left">
                 <h2 style="margin-top:0; margin-bottom:0;">工作項目</h2>
-                <div class="form-group"><label>工作名稱</label><input type="text" id="new_job_name" value=""></div>
+                <div class="form-group">
+                    <label for="new_job_name">工作名稱</label>
+                    <div class="job-name-picker">
+                        <input type="text" id="new_job_name" value="" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="job_name_options" aria-expanded="false">
+                        <div id="job_name_options" class="job-name-options" role="listbox" hidden></div>
+                    </div>
+                </div>
                 <div style="display: flex; gap: 15px;">
                     <div class="form-group" style="flex: 1;">
                         <label>開始時間</label>

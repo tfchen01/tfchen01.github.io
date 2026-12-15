@@ -183,6 +183,32 @@
 .form-group label { display: block; margin-bottom: 5px; }
 .form-group input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
 input, select, textarea { padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; font-weight: normal; }
+.job-name-picker { position: relative; }
+.job-name-options {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 15;
+    max-height: 240px;
+    overflow-y: auto;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 0 0 6px 6px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+.job-name-option {
+    display: block;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    background: white;
+    text-align: left;
+    cursor: pointer;
+}
+.job-name-option:hover, .job-name-option:focus { background: #f0f4f8; }
+.job-name-option-note { display: block; margin-top: 2px; color: #666; font-size: 0.85em; }
+.job-name-options-empty { padding: 8px 10px; color: #666; font-size: 14px; }
 
 /* 顏色選擇器容器 */
 .color-picker-container {
@@ -203,6 +229,7 @@ input, select, textarea { padding: 10px; border: 1px solid #ddd; border-radius: 
     transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
     box-sizing: border-box; /* 確保邊框不會增加總尺寸 */
 }
+.color-circle:hover { outline: 2px solid rgba(0, 0, 0, 0.25); outline-offset: 2px; }
 
 /* 選中時的顏色圈樣式 */
 .color-circle.selected {
